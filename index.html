@@ -3,1322 +3,316 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SparFuchs – Einkauf, Vorrat & Routen-Sparplaner</title>
+  <meta name="theme-color" content="#ea580c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SparFuchs" />
+  <title>SparFuchs – Einkauf, Vorrat & Deals</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col pb-24 md:pb-10">
-
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-fox text-lg"></i>
-          <span class="font-extrabold text-base tracking-tight">SF</span>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-lg text-slate-900 leading-none">SparFuchs</h1>
-            <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
-              <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-              <span id="sync-text">Verbinde...</span>
-            </span>
-          </div>
-          <p id="header-subtitle" class="text-xs text-slate-500 mt-0.5">Haushalt wird geladen...</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button onclick="openHouseholdModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-          <i class="fa-solid fa-key text-emerald-600"></i>
-          <span id="header-code">---</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Desktop / Tablet Navigation -->
-    <nav class="hidden md:flex max-w-5xl mx-auto mt-3 pt-2 border-t border-slate-100 gap-2">
-      <button onclick="switchTab('shopping')" data-tab="shopping" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition">
-        <i class="fa-solid fa-cart-shopping"></i> Einkaufsliste
-        <span id="badge-shopping-desktop" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">0</span>
-      </button>
-      <button onclick="switchTab('fridge')" data-tab="fridge" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition">
-        <i class="fa-solid fa-snowflake"></i> Vorrat & MHD
-        <span id="badge-fridge-desktop" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">0</span>
-      </button>
-      <button onclick="switchTab('routes')" data-tab="routes" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition">
-        <i class="fa-solid fa-route"></i> Angebote & Routen
-      </button>
-      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition">
-        <i class="fa-solid fa-sliders"></i> Haushalt & Märkte
-      </button>
-    </nav>
-  </header>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg flex items-center gap-2 transition-all">
-    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
-    <span id="toast-msg">Gespeichert</span>
-  </div>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
-
-    <!-- ==================== TAB 1: SHOPPING LIST ==================== -->
-    <section id="tab-shopping" class="tab-section space-y-4">
-      <!-- Quick Add Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <form id="shopping-form" onsubmit="addShoppingItem(event)" class="space-y-3">
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="shop-name" type="text" required placeholder="Artikel hinzufügen (z. B. Milch, Äpfel, Kaffee)..."
-              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
-            <div class="flex gap-2">
-              <input id="shop-qty" type="text" value="1x" placeholder="Menge"
-                class="w-20 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm text-center" />
-              <input id="shop-price" type="number" step="0.01" min="0" placeholder="Preis €"
-                class="w-24 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="shop-store" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="">Beliebiger Markt</option>
-            </select>
-            <select id="shop-category" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="Obst & Gemüse">Obst & Gemüse</option>
-              <option value="Kühlung & Molkerei">Kühlung & Molkerei</option>
-              <option value="Vorrat & Backen">Vorrat & Backen</option>
-              <option value="Getränke">Getränke</option>
-              <option value="Drogerie & Haushalt">Drogerie & Haushalt</option>
-              <option value="Tiefkühl">Tiefkühl</option>
-              <option value="Sonstiges" selected>Sonstiges</option>
-            </select>
-            <select id="shop-member" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            </select>
-            <button type="submit" class="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
-              <i class="fa-solid fa-plus"></i> Hinzufügen
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Store Filter & Summary Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div id="store-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-        </div>
-        <div class="flex items-center gap-3 text-xs text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-          <span>Offen: <strong id="shop-open-count" class="text-slate-900">0</strong></span>
-          <span>•</span>
-          <span>Summe: <strong id="shop-total-price" class="text-emerald-700">0,00 €</strong></span>
-        </div>
-      </div>
-
-      <!-- Shopping Items List -->
-      <div id="shopping-list" class="space-y-2"></div>
-
-      <!-- Bulk Actions for Checked Items -->
-      <div id="checked-actions" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="text-xs text-emerald-900 font-medium">
-          <i class="fa-solid fa-check-double mr-1.5 text-emerald-600"></i>
-          <span id="checked-count-label">0 Artikel abgehakt</span>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="moveCheckedToFridge()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-            <i class="fa-solid fa-snowflake mr-1"></i> In Vorrat & MHD übernehmen
-          </button>
-          <button onclick="clearCheckedItems()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold transition">
-            <i class="fa-solid fa-trash mr-1"></i> Erledigte löschen
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: FRIDGE & MHD ==================== -->
-    <section id="tab-fridge" class="tab-section hidden space-y-4">
-      <!-- Add Fridge Item -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
-          <i class="fa-solid fa-calendar-check text-emerald-600"></i> Vorrat & Mindesthaltbarkeit erfassen
-        </h2>
-        <form onsubmit="addFridgeItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <input id="fridge-name" type="text" required placeholder="Produkt (z. B. Joghurt, Hähnchen, Eier)..."
-            class="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <input id="fridge-qty" type="text" value="1x" placeholder="Menge"
-            class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <select id="fridge-category" class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="Kühlung">Kühlung</option>
-            <option value="Obst & Gemüse">Obst & Gemüse</option>
-            <option value="Vorratsschrank">Vorratsschrank</option>
-            <option value="Tiefkühl">Tiefkühl</option>
-            <option value="Drogerie">Drogerie</option>
-          </select>
-          <input id="fridge-expiry" type="date" required
-            class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <div class="sm:col-span-12 flex items-center justify-between pt-1">
-            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-              <input id="fridge-rebuy" type="checkbox" checked class="rounded text-emerald-600 focus:ring-emerald-500" />
-              Bei Verbrauch Nachkauf auf Einkaufsliste vorschlagen
-            </label>
-            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
-              <i class="fa-solid fa-plus"></i> Einlagern
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Legend -->
-      <div class="flex flex-wrap items-center gap-3 text-xs px-1">
-        <span class="inline-flex items-center gap-1.5 font-medium text-red-700"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Kritisch (≤ 1 Tag / Abgelaufen)</span>
-        <span class="inline-flex items-center gap-1.5 font-medium text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Bald verbrauchen (2–4 Tage)</span>
-        <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Frisch (≥ 5 Tage)</span>
-      </div>
-
-      <!-- Fridge List -->
-      <div id="fridge-list" class="space-y-2"></div>
-    </section>
-
-    <!-- ==================== TAB 3: DEALS & ROUTE CALCULATOR ==================== -->
-    <section id="tab-routes" class="tab-section hidden space-y-5">
-      <!-- Route & Fuel Savings Calculator -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-gas-pump text-emerald-600"></i> Routen- & Sprit-Ersparnisrechner
-            </h2>
-            <p class="text-xs text-slate-500">Prüft sofort, ob sich ein Umweg für Angebote nach Abzug der Spritkosten wirklich lohnt.</p>
-          </div>
-          <button onclick="switchTab('settings')" class="text-xs font-semibold text-emerald-700 hover:underline">
-            <i class="fa-solid fa-pen mr-1"></i> Eigene Routen verwalten (max. 4)
-          </button>
-        </div>
-
-        <!-- Saved Personal Routes Quick Select -->
-        <div id="route-presets" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
-
-        <!-- Calculator Inputs -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Strecke / Umweg (km)</label>
-            <input id="calc-km" type="number" step="0.5" min="0" value="6" oninput="calculateRouteSavings()"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Verbrauch (L/100km)</label>
-            <input id="calc-consumption" type="number" step="0.1" min="0" value="6.5" oninput="calculateRouteSavings()"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Spritpreis (€/Liter)</label>
-            <input id="calc-fuelprice" type="number" step="0.01" min="0" value="1.75" oninput="calculateRouteSavings()"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Angebots-Ersparnis (€)</label>
-            <input id="calc-gross-savings" type="number" step="0.10" min="0" value="4.50" oninput="calculateRouteSavings()"
-              class="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50/50 text-sm font-bold text-emerald-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <!-- Result Banner -->
-        <div id="calc-result-box" class="rounded-2xl p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <div id="calc-verdict" class="font-bold text-sm">Berechnung läuft...</div>
-            <div id="calc-details" class="text-xs mt-0.5 opacity-90"></div>
-          </div>
-          <div class="text-left sm:text-right">
-            <div class="text-[11px] uppercase tracking-wider font-semibold opacity-75">Netto-Vorteil</div>
-            <div id="calc-net" class="text-2xl font-extrabold">+0,00 €</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Deals Section -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-tags text-amber-500"></i> Aktuelle Angebote deiner Märkte
-            </h3>
-            <p id="deals-source-hint" class="text-xs text-slate-500">Gefiltert nach deinen ausgewählten Märkten</p>
-          </div>
-          <div id="deals-store-filter" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-        </div>
-
-        <div id="deals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: HOUSEHOLD & SETTINGS ==================== -->
-    <section id="tab-settings" class="tab-section hidden space-y-5">
-      <!-- Household Sync & Sharing -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Haushalt & Cloud-Synchronisation</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Alle Geräte mit demselben Haushalts-Code teilen Einkaufsliste & Vorrat in Echtzeit.</p>
-          </div>
-          <button onclick="shareHouseholdCode()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-            <i class="fa-solid fa-share-nodes"></i> Code für Familie kopieren
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Aktiver Haushalts-Code</label>
-            <div class="flex gap-2">
-              <input id="set-code-input" type="text" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold uppercase" />
-              <button onclick="switchHouseholdCode()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
-                Wechseln / Laden
-              </button>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Haushaltsname (neutral)</label>
-            <input id="set-household-name" type="text" placeholder="z. B. Haushalt Zentrum"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
-          </div>
-        </div>
-
-        <!-- Localization: PLZ, City, Members -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Postleitzahl (PLZ)</label>
-            <input id="set-zip" type="text" maxlength="5" placeholder="z. B. 51379"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Ort / Stadtteil</label>
-            <input id="set-city" type="text" placeholder="z. B. Opladen"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Mitglieder (kommagetrennt)</label>
-            <input id="set-members" type="text" placeholder="Ich, Person 2"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-        </div>
-
-        <!-- Retail Chains Selection -->
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-2">Bevorzugte Märkte & Drogerien (für Angebote & Liste)</label>
-          <div id="store-checkboxes" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
-        </div>
-
-        <!-- Custom Personal Routes (up to 4) -->
-        <div class="pt-2 border-t border-slate-100 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-semibold text-slate-700">Meine persönlichen Einkaufs-Routen (bis zu 4 Routen)</label>
-            <span class="text-[11px] text-slate-400">Erscheinen im Routen-Rechner</span>
-          </div>
-          <div id="custom-routes-editor" class="space-y-2"></div>
-        </div>
-
-        <div class="flex justify-end pt-2">
-          <button onclick="saveHouseholdSettings()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
-            <i class="fa-solid fa-cloud-arrow-up"></i> Einstellungen in Cloud speichern
-          </button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 safe-bottom grid grid-cols-4 gap-1">
-    <button onclick="switchTab('shopping')" data-tab="shopping" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
-      <div class="relative">
-        <i class="fa-solid fa-cart-shopping text-base"></i>
-        <span id="badge-shopping-mobile" class="absolute -top-1.5 -right-3 px-1.5 py-0.2 text-[10px] rounded-full bg-emerald-600 text-white">0</span>
-      </div>
-      <span class="mt-0.5">Einkauf</span>
-    </button>
-    <button onclick="switchTab('fridge')" data-tab="fridge" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
-      <div class="relative">
-        <i class="fa-solid fa-snowflake text-base"></i>
-        <span id="badge-fridge-mobile" class="absolute -top-1.5 -right-3 px-1.5 py-0.2 text-[10px] rounded-full bg-amber-500 text-white">0</span>
-      </div>
-      <span class="mt-0.5">Vorrat/MHD</span>
-    </button>
-    <button onclick="switchTab('routes')" data-tab="routes" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
-      <i class="fa-solid fa-route text-base"></i>
-      <span class="mt-0.5">Angebote</span>
-    </button>
-    <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
-      <i class="fa-solid fa-sliders text-base"></i>
-      <span class="mt-0.5">Haushalt</span>
-    </button>
-  </nav>
-
-  <!-- Household Code Quick Modal -->
-  <div id="household-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900">Haushalts-Code wechseln oder teilen</h3>
-        <button onclick="closeHouseholdModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <p class="text-xs text-slate-600">
-        Gib einen eigenen Code ein (z. B. <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">MEIN-HAUSHALT</code>), um einen neuen Bereich zu starten, oder gib den Code deiner Familie ein, um euch live zu verbinden.
-      </p>
-      <input id="modal-code-input" type="text" placeholder="Haushalts-Code eingeben..."
-        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold uppercase text-sm" />
-      <div class="flex flex-wrap gap-2 justify-end">
-        <button onclick="shareHouseholdCode()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
-          <i class="fa-solid fa-copy mr-1"></i> Aktuellen Code kopieren
-        </button>
-        <button onclick="applyModalCode()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-          Verbinden
-        </button>
-      </div>
-    </div>
-  </div>
 
   <script>
-    // =========================================================================
-    // 1. SUPABASE CONFIGURATION (Pre-configured for SmartFox-Lab26)
-    // =========================================================================
-    const SUPABASE_URL = 'https://qnuffntunvxjmoxxaakc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_nI9cSfgrjv2ZFnpxofAYXA_I9PJcxlL';
+    // Dynamisches PWA-Icon & Manifest einbetten für echte App-Installation ohne Adressleiste
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#c2410c"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+        <polygon points="115,115 195,180 125,245" fill="#fff7ed"/>
+        <polygon points="397,115 317,180 387,245" fill="#fff7ed"/>
+        <polygon points="128,132 180,176 135,222" fill="#fed7aa"/>
+        <polygon points="384,132 332,176 377,222" fill="#fed7aa"/>
+        <path d="M125 230 C125 165 387 165 387 230 C387 325 256 410 256 410 C256 410 125 325 125 230 Z" fill="#ffffff"/>
+        <path d="M125 235 C185 265 215 335 256 410 C195 365 125 310 125 235 Z" fill="#ffedd5"/>
+        <path d="M387 235 C327 265 297 335 256 410 C317 365 387 310 387 235 Z" fill="#ffedd5"/>
+        <circle cx="205" cy="255" r="16" fill="#1e293b"/>
+        <circle cx="307" cy="255" r="16" fill="#1e293b"/>
+        <circle cx="200" cy="250" r="5" fill="#ffffff"/>
+        <circle cx="302" cy="250" r="5" fill="#ffffff"/>
+        <ellipse cx="256" cy="340" rx="22" ry="15" fill="#1e293b"/>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
 
-    let db = null;
-    try {
-      if (window.supabase && window.supabase.createClient) {
-        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      }
-    } catch (e) {
-      console.warn('Supabase Init Fallback:', e);
-    }
+      const linkIcon = document.createElement('link');
+      linkIcon.rel = 'icon';
+      linkIcon.href = iconUrl;
+      document.head.appendChild(linkIcon);
 
-    const ALL_STORES = ['Lidl', 'ALDI', 'REWE', 'Penny', 'Rossmann', 'Edeka', 'Kaufland', 'Netto', 'dm', 'Norma'];
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
 
-    const DEFAULT_ROUTES = [
-      { name: 'Direktweg Nachbarschaft', stores: 'Lidl + Rossmann', km: 3.5 },
-      { name: 'Arbeitsweg-Runde', stores: 'REWE + Penny', km: 5.0 },
-      { name: 'Wochen-Großeinkauf', stores: 'ALDI + Kaufland', km: 9.5 },
-      { name: 'Schnell-Stopp Drogerie', stores: 'Rossmann / dm', km: 2.5 }
-    ];
-
-    const SAMPLE_DEALS = [
-      { id: 'd1', store: 'Lidl', title: 'Bio-Haferdrink Barista 1L', price: 1.19, old_price: 1.69, unit: '1 L', category: 'Getränke' },
-      { id: 'd2', store: 'Lidl', title: 'Rispentomaten Klasse I', price: 1.49, old_price: 2.29, unit: '1 kg', category: 'Obst & Gemüse' },
-      { id: 'd3', store: 'Penny', title: 'Gouda jung in Scheiben 400g', price: 2.22, old_price: 3.19, unit: '400 g', category: 'Kühlung' },
-      { id: 'd4', store: 'Penny', title: 'Kaffee Crema Bohnen 1kg', price: 9.99, old_price: 13.49, unit: '1 kg', category: 'Vorrat' },
-      { id: 'd5', store: 'Rossmann', title: 'Geschirrspültabs All-in-1 (60 St.)', price: 4.49, old_price: 6.29, unit: '60 St.', category: 'Drogerie' },
-      { id: 'd6', store: 'Rossmann', title: 'Sensitiv Waschmittel Flüssig', price: 3.79, old_price: 4.99, unit: '20 WL', category: 'Drogerie' },
-      { id: 'd7', store: 'ALDI', title: 'Weidemilch 3,8% 1L', price: 0.99, old_price: 1.25, unit: '1 L', category: 'Kühlung' },
-      { id: 'd8', store: 'REWE', title: 'Frische Hähnchenbrustfilets 500g', price: 4.49, old_price: 5.99, unit: '500 g', category: 'Kühlung' }
-    ];
-
-    // =========================================================================
-    // 2. STATE & LOCAL CACHE
-    // =========================================================================
-    let state = {
-      activeTab: 'shopping',
-      householdCode: localStorage.getItem('sf_household_code') || 'FUCHS-2026',
-      household: {
-        household_code: 'FUCHS-2026',
-        household_name: 'Mein Haushalt',
-        zip_code: '',
-        city: '',
-        members: ['Ich', 'Person 2'],
-        selected_stores: ['Lidl', 'ALDI', 'REWE', 'Penny', 'Rossmann'],
-        routes: JSON.parse(JSON.stringify(DEFAULT_ROUTES))
-      },
-      shoppingItems: [],
-      fridgeItems: [],
-      deals: [],
-      storeFilter: 'ALLE',
-      dealStoreFilter: 'ALLE',
-      isOnline: false,
-      realtimeChannel: null
-    };
-
-    function getCacheKey(suffix) {
-      return `sf_${state.householdCode}_${suffix}`;
-    }
-
-    function saveLocalCache() {
-      localStorage.setItem('sf_household_code', state.householdCode);
-      localStorage.setItem(getCacheKey('household'), JSON.stringify(state.household));
-      localStorage.setItem(getCacheKey('shopping'), JSON.stringify(state.shoppingItems));
-      localStorage.setItem(getCacheKey('fridge'), JSON.stringify(state.fridgeItems));
-    }
-
-    function loadLocalCache() {
-      try {
-        const h = localStorage.getItem(getCacheKey('household'));
-        const s = localStorage.getItem(getCacheKey('shopping'));
-        const f = localStorage.getItem(getCacheKey('fridge'));
-        if (h) state.household = { ...state.household, ...JSON.parse(h) };
-        if (s) state.shoppingItems = JSON.parse(s);
-        if (f) state.fridgeItems = JSON.parse(f);
-      } catch (e) {}
-    }
-
-    // =========================================================================
-    // 3. SYNC & REALTIME CONNECTION
-    // =========================================================================
-    function setSyncStatus(online, text) {
-      state.isOnline = online;
-      const badge = document.getElementById('sync-badge');
-      const dot = document.getElementById('sync-dot');
-      const label = document.getElementById('sync-text');
-      if (online) {
-        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        label.textContent = text || 'Cloud Live';
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        label.textContent = text || 'Lokal-Modus';
-      }
-    }
-
-    async function initCloudSync() {
-      loadLocalCache();
-      renderAll();
-
-      if (!db) {
-        setSyncStatus(false, 'Offline-Cache');
-        return;
-      }
-
-      try {
-        // 1. Load or create household in Supabase
-        let { data: hData, error: hErr } = await db
-          .from('households')
-          .select('*')
-          .eq('household_code', state.householdCode)
-          .maybeSingle();
-
-        if (hErr) throw hErr;
-
-        if (!hData) {
-          const newHousehold = {
-            household_code: state.householdCode,
-            household_name: state.household.household_name || 'Mein Haushalt',
-            zip_code: state.household.zip_code || '',
-            city: state.household.city || '',
-            members: state.household.members,
-            selected_stores: state.household.selected_stores,
-            routes: state.household.routes && state.household.routes.length ? state.household.routes : DEFAULT_ROUTES
-          };
-          const { data: inserted, error: insErr } = await db
-            .from('households')
-            .insert(newHousehold)
-            .select()
-            .single();
-          if (!insErr && inserted) hData = inserted;
-        }
-
-        if (hData) {
-          state.household = {
-            ...state.household,
-            ...hData,
-            routes: (hData.routes && hData.routes.length) ? hData.routes : DEFAULT_ROUTES
-          };
-        }
-
-        // 2. Load shopping items, fridge items & deals
-        await refreshCloudLists();
-
-        // 3. Setup Realtime Listener
-        setupRealtimeSubscription();
-        setSyncStatus(true, 'Cloud Live');
-        saveLocalCache();
-        renderAll();
-      } catch (err) {
-        console.warn('Cloud sync fallback:', err);
-        setSyncStatus(false, 'Lokal (Offline)');
-        state.deals = SAMPLE_DEALS;
-        renderAll();
-      }
-    }
-
-    async function refreshCloudLists() {
-      if (!db) return;
-      const [shopRes, fridgeRes, dealsRes] = await Promise.all([
-        db.from('shopping_items').select('*').eq('household_code', state.householdCode).order('created_at', { ascending: false }),
-        db.from('fridge_items').select('*').eq('household_code', state.householdCode).order('expiry_date', { ascending: true }),
-        db.from('deals').select('*').order('created_at', { ascending: false }).limit(60)
-      ]);
-
-      if (!shopRes.error && shopRes.data) state.shoppingItems = shopRes.data;
-      if (!fridgeRes.error && fridgeRes.data) state.fridgeItems = fridgeRes.data;
-      if (!dealsRes.error && dealsRes.data && dealsRes.data.length > 0) {
-        state.deals = dealsRes.data;
-      } else {
-        state.deals = SAMPLE_DEALS;
-      }
-      saveLocalCache();
-    }
-
-    function setupRealtimeSubscription() {
-      if (!db) return;
-      if (state.realtimeChannel) {
-        db.removeChannel(state.realtimeChannel);
-      }
-      state.realtimeChannel = db
-        .channel(`sparfuchs-${state.householdCode}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter: `household_code=eq.${state.householdCode}` }, async () => {
-          await refreshCloudLists();
-          renderShopping();
-          updateBadges();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'fridge_items', filter: `household_code=eq.${state.householdCode}` }, async () => {
-          await refreshCloudLists();
-          renderFridge();
-          updateBadges();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'households', filter: `household_code=eq.${state.householdCode}` }, async (payload) => {
-          if (payload.new) {
-            state.household = { ...state.household, ...payload.new };
-            saveLocalCache();
-            renderAll();
-          }
-        })
-        .subscribe();
-    }
-
-    // =========================================================================
-    // 4. SHOPPING LIST ACTIONS
-    // =========================================================================
-    async function addShoppingItem(e) {
-      e.preventDefault();
-      const nameEl = document.getElementById('shop-name');
-      const qtyEl = document.getElementById('shop-qty');
-      const priceEl = document.getElementById('shop-price');
-      const storeEl = document.getElementById('shop-store');
-      const catEl = document.getElementById('shop-category');
-      const memberEl = document.getElementById('shop-member');
-
-      const name = nameEl.value.trim();
-      if (!name) return;
-
-      const newItem = {
-        household_code: state.householdCode,
-        name,
-        quantity: qtyEl.value.trim() || '1x',
-        price: parseFloat(priceEl.value) || 0,
-        store_hint: storeEl.value || '',
-        category: catEl.value || 'Sonstiges',
-        added_by: memberEl.value || 'Ich',
-        checked: false
+      const manifest = {
+        name: "SparFuchs – Einkauf & Vorrat",
+        short_name: "SparFuchs",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#ea580c",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
       };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
 
-      nameEl.value = '';
-      qtyEl.value = '1x';
-      priceEl.value = '';
-
-      if (db && state.isOnline) {
-        const { data, error } = await db.from('shopping_items').insert(newItem).select().single();
-        if (!error && data) {
-          state.shoppingItems.unshift(data);
-          saveLocalCache();
-          renderShopping();
-          updateBadges();
-          showToast(`„${name}“ synchronisiert`);
-          return;
-        }
+      if ('serviceWorker' in navigator) {
+        const swCode = `
+          self.addEventListener('install', e => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+          self.addEventListener('fetch', e => {});
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
       }
+    })();
+  </script>
 
-      newItem.id = 'local-' + Date.now();
-      state.shoppingItems.unshift(newItem);
-      saveLocalCache();
-      renderShopping();
-      updateBadges();
-      showToast(`„${name}“ hinzugefügt`);
-    }
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
+    .tab-active { color: #ea580c; border-bottom: 3px solid #ea580c; font-weight: 700; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
 
-    async function toggleShoppingItem(id) {
-      const item = state.shoppingItems.find(i => i.id === id);
-      if (!item) return;
-      item.checked = !item.checked;
-      saveLocalCache();
-      renderShopping();
-      updateBadges();
+  <!-- LOGIN / REGISTRIERUNG OVERLAY -->
+  <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center text-3xl shadow-lg mb-3">
+          🦊
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">SparFuchs</h1>
+        <p class="text-xs text-slate-400 mt-1">Passwortgeschützter Haushalts- & Deal-Manager</p>
+      </div>
 
-      if (db && state.isOnline && !String(id).startsWith('local-')) {
-        await db.from('shopping_items').update({ checked: item.checked }).eq('id', id);
-      }
-    }
+      <!-- Umschalter Login / Konto erstellen -->
+      <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl mb-5 border border-slate-800">
+        <button id="btnModeLogin" onclick="setAuthMode('login')" class="py-2 text-sm font-semibold rounded-lg bg-orange-600 text-white transition">Anmelden</button>
+        <button id="btnModeSignup" onclick="setAuthMode('signup')" class="py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition">Konto erstellen</button>
+      </div>
 
-    async function deleteShoppingItem(id) {
-      state.shoppingItems = state.shoppingItems.filter(i => i.id !== id);
-      saveLocalCache();
-      renderShopping();
-      updateBadges();
+      <div id="authError" class="hidden mb-4 p-3 rounded-xl bg-red-950/70 border border-red-700 text-red-200 text-xs"></div>
+      <div id="authSuccess" class="hidden mb-4 p-3 rounded-xl bg-emerald-950/70 border border-emerald-700 text-emerald-200 text-xs"></div>
 
-      if (db && state.isOnline && !String(id).startsWith('local-')) {
-        await db.from('shopping_items').delete().eq('id', id);
-      }
-    }
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">E-Mail-Adresse</label>
+          <input id="authEmail" type="email" required placeholder="name@beispiel.de"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-orange-500 focus:outline-none" />
+        </div>
 
-    async function clearCheckedItems() {
-      const checkedIds = state.shoppingItems.filter(i => i.checked).map(i => i.id);
-      state.shoppingItems = state.shoppingItems.filter(i => !i.checked);
-      saveLocalCache();
-      renderShopping();
-      updateBadges();
-      showToast('Erledigte Artikel entfernt');
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Passwort (mind. 6 Zeichen)</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-orange-500 focus:outline-none" />
+        </div>
 
-      if (db && state.isOnline) {
-        const cloudIds = checkedIds.filter(id => !String(id).startsWith('local-'));
-        if (cloudIds.length) {
-          await db.from('shopping_items').delete().in('id', cloudIds);
-        }
-      }
-    }
+        <div id="signupHouseholdField" class="hidden">
+          <label class="block text-xs font-medium text-slate-400 mb-1">Eigener Haushalts-Code (oder Einladungscode)</label>
+          <input id="authHouseholdCode" type="text" placeholder="z.B. FUCHS-LEV-01"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm uppercase focus:border-orange-500 focus:outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">Nur Personen mit deinem Passwort oder diesem Code nach Login sehen euren Haushalt.</p>
+        </div>
 
-    async function moveCheckedToFridge() {
-      const checked = state.shoppingItems.filter(i => i.checked);
-      if (!checked.length) return;
+        <button id="authSubmitBtn" type="submit"
+          class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 active:scale-[0.99] font-bold text-white text-sm shadow-lg transition">
+          Einloggen
+        </button>
+      </form>
 
-      const defaultExpiry = new Date();
-      defaultExpiry.setDate(defaultExpiry.getDate() + 7);
-      const expiryStr = defaultExpiry.toISOString().split('T')[0];
+      <div class="mt-5 pt-4 border-t border-slate-800/80 text-center">
+        <p class="text-[11px] text-slate-500">Tipp: Im Chrome-Menü (⋮) auf <span class="text-slate-300 font-medium">„App installieren“</span> tippen für Vollbild-Modus.</p>
+      </div>
+    </div>
+  </div>
 
-      const newFridgeRows = checked.map(item => ({
-        household_code: state.householdCode,
-        name: item.name,
-        quantity: item.quantity || '1x',
-        category: item.category && item.category.includes('Kühlung') ? 'Kühlung' : 'Vorratsschrank',
-        expiry_date: expiryStr,
-        auto_rebuy: true
-      }));
-
-      if (db && state.isOnline) {
-        const { data } = await db.from('fridge_items').insert(newFridgeRows).select();
-        if (data) state.fridgeItems.push(...data);
-      } else {
-        newFridgeRows.forEach((r, idx) => state.fridgeItems.push({ ...r, id: 'local-f-' + Date.now() + idx }));
-      }
-
-      await clearCheckedItems();
-      renderFridge();
-      updateBadges();
-      showToast(`${checked.length} Artikel in Vorrat & MHD übernommen (+7 Tage)`);
-    }
-
-    // =========================================================================
-    // 5. FRIDGE & MHD ACTIONS
-    // =========================================================================
-    async function addFridgeItem(e) {
-      e.preventDefault();
-      const name = document.getElementById('fridge-name').value.trim();
-      const qty = document.getElementById('fridge-qty').value.trim() || '1x';
-      const category = document.getElementById('fridge-category').value;
-      const expiry_date = document.getElementById('fridge-expiry').value;
-      const auto_rebuy = document.getElementById('fridge-rebuy').checked;
-
-      if (!name || !expiry_date) return;
-
-      const newItem = {
-        household_code: state.householdCode,
-        name,
-        quantity: qty,
-        category,
-        expiry_date,
-        auto_rebuy
-      };
-
-      document.getElementById('fridge-name').value = '';
-      document.getElementById('fridge-qty').value = '1x';
-
-      if (db && state.isOnline) {
-        const { data, error } = await db.from('fridge_items').insert(newItem).select().single();
-        if (!error && data) {
-          state.fridgeItems.push(data);
-          saveLocalCache();
-          renderFridge();
-          updateBadges();
-          showToast(`„${name}“ eingelagert`);
-          return;
-        }
-      }
-
-      newItem.id = 'local-f-' + Date.now();
-      state.fridgeItems.push(newItem);
-      saveLocalCache();
-      renderFridge();
-      updateBadges();
-      showToast(`„${name}“ eingelagert`);
-    }
-
-    async function consumeFridgeItem(id, addToShopping) {
-      const item = state.fridgeItems.find(i => i.id === id);
-      if (!item) return;
-
-      state.fridgeItems = state.fridgeItems.filter(i => i.id !== id);
-      saveLocalCache();
-      renderFridge();
-      updateBadges();
-
-      if (db && state.isOnline && !String(id).startsWith('local-')) {
-        await db.from('fridge_items').delete().eq('id', id);
-      }
-
-      if (addToShopping) {
-        const shopRow = {
-          household_code: state.householdCode,
-          name: item.name,
-          quantity: item.quantity || '1x',
-          category: 'Kühlung & Molkerei',
-          store_hint: '',
-          price: 0,
-          added_by: 'MHD-Nachkauf',
-          checked: false
-        };
-        if (db && state.isOnline) {
-          const { data } = await db.from('shopping_items').insert(shopRow).select().single();
-          if (data) state.shoppingItems.unshift(data);
-        } else {
-          state.shoppingItems.unshift({ ...shopRow, id: 'local-' + Date.now() });
-        }
-        saveLocalCache();
-        renderShopping();
-        updateBadges();
-        showToast(`„${item.name}“ auf Einkaufsliste gesetzt`);
-      } else {
-        showToast(`„${item.name}“ als verbraucht markiert`);
-      }
-    }
-
-    // =========================================================================
-    // 6. ROUTE SAVINGS CALCULATOR & DEALS
-    // =========================================================================
-    function applyRoutePreset(idx) {
-      const routes = state.household.routes || DEFAULT_ROUTES;
-      const r = routes[idx];
-      if (!r) return;
-      document.getElementById('calc-km').value = r.km || 0;
-      calculateRouteSavings();
-      showToast(`Route „${r.name}“ (${r.km} km) geladen`);
-    }
-
-    function calculateRouteSavings() {
-      const km = parseFloat(document.getElementById('calc-km').value) || 0;
-      const cons = parseFloat(document.getElementById('calc-consumption').value) || 0;
-      const fuelPrice = parseFloat(document.getElementById('calc-fuelprice').value) || 0;
-      const grossSavings = parseFloat(document.getElementById('calc-gross-savings').value) || 0;
-
-      const fuelCost = (km / 100) * cons * fuelPrice;
-      const net = grossSavings - fuelCost;
-
-      const box = document.getElementById('calc-result-box');
-      const verdict = document.getElementById('calc-verdict');
-      const details = document.getElementById('calc-details');
-      const netEl = document.getElementById('calc-net');
-
-      details.textContent = `Rabatt-Ersparnis: ${grossSavings.toFixed(2).replace('.', ',')} €  −  Spritkosten (${km} km): ${fuelCost.toFixed(2).replace('.', ',')} €`;
-
-      if (net > 0.25) {
-        box.className = 'rounded-2xl p-4 border border-emerald-300 bg-emerald-50 text-emerald-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
-        verdict.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Fahrt lohnt sich! Echter Gewinn nach Spritabzug.';
-        netEl.textContent = `+${net.toFixed(2).replace('.', ',')} €`;
-        netEl.className = 'text-2xl font-extrabold text-emerald-700';
-      } else if (net >= -0.25) {
-        box.className = 'rounded-2xl p-4 border border-amber-300 bg-amber-50 text-amber-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
-        verdict.innerHTML = '<i class="fa-solid fa-scale-balanced text-amber-600 mr-1.5"></i> Nullsummenspiel – lohnt nur, wenn du ohnehin vorbeifährst.';
-        netEl.textContent = `${net >= 0 ? '+' : ''}${net.toFixed(2).replace('.', ',')} €`;
-        netEl.className = 'text-2xl font-extrabold text-amber-700';
-      } else {
-        box.className = 'rounded-2xl p-4 border border-red-300 bg-red-50 text-red-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
-        verdict.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-600 mr-1.5"></i> Lohnt sich nicht! Die Spritkosten fressen den Rabatt auf.';
-        netEl.textContent = `${net.toFixed(2).replace('.', ',')} €`;
-        netEl.className = 'text-2xl font-extrabold text-red-700';
-      }
-    }
-
-    async function addDealToShopping(dealId) {
-      const deal = state.deals.find(d => String(d.id) === String(dealId));
-      if (!deal) return;
-
-      const saving = deal.old_price ? Math.max(0, Number(deal.old_price) - Number(deal.price)) : 0;
-      if (saving > 0) {
-        const currentGross = parseFloat(document.getElementById('calc-gross-savings').value) || 0;
-        document.getElementById('calc-gross-savings').value = (currentGross + saving).toFixed(2);
-        calculateRouteSavings();
-      }
-
-      const item = {
-        household_code: state.householdCode,
-        name: `${deal.title}${deal.unit ? ' (' + deal.unit + ')' : ''}`,
-        quantity: '1x',
-        price: Number(deal.price) || 0,
-        store_hint: deal.store,
-        category: deal.category || 'Angebote',
-        added_by: 'Angebot',
-        checked: false
-      };
-
-      if (db && state.isOnline) {
-        const { data } = await db.from('shopping_items').insert(item).select().single();
-        if (data) state.shoppingItems.unshift(data);
-      } else {
-        state.shoppingItems.unshift({ ...item, id: 'local-' + Date.now() });
-      }
-
-      saveLocalCache();
-      renderShopping();
-      updateBadges();
-      showToast(`„${deal.title}“ (${deal.store}) auf Liste + Ersparnis aktualisiert`);
-    }
-
-    // =========================================================================
-    // 7. HOUSEHOLD SETTINGS & CODE SWITCHING
-    // =========================================================================
-    async function saveHouseholdSettings() {
-      const name = document.getElementById('set-household-name').value.trim() || 'Mein Haushalt';
-      const zip = document.getElementById('set-zip').value.trim();
-      const city = document.getElementById('set-city').value.trim();
-      const membersRaw = document.getElementById('set-members').value;
-      const members = membersRaw.split(',').map(m => m.trim()).filter(Boolean);
-      if (!members.length) members.push('Ich');
-
-      const checkedStores = Array.from(document.querySelectorAll('.store-cb:checked')).map(cb => cb.value);
-      const selected_stores = checkedStores.length ? checkedStores : ['Lidl', 'ALDI', 'REWE'];
-
-      const routes = [];
-      for (let i = 0; i < 4; i++) {
-        const rName = document.getElementById(`route-name-${i}`).value.trim();
-        const rStores = document.getElementById(`route-stores-${i}`).value.trim();
-        const rKm = parseFloat(document.getElementById(`route-km-${i}`).value) || 0;
-        if (rName) {
-          routes.push({ name: rName, stores: rStores, km: rKm });
-        }
-      }
-
-      state.household = {
-        ...state.household,
-        household_code: state.householdCode,
-        household_name: name,
-        zip_code: zip,
-        city,
-        members,
-        selected_stores,
-        routes: routes.length ? routes : DEFAULT_ROUTES
-      };
-
-      saveLocalCache();
-      renderAll();
-
-      if (db) {
-        const { error } = await db
-          .from('households')
-          .upsert({
-            household_code: state.householdCode,
-            household_name: state.household.household_name,
-            zip_code: state.household.zip_code,
-            city: state.household.city,
-            members: state.household.members,
-            selected_stores: state.household.selected_stores,
-            routes: state.household.routes,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'household_code' });
-
-        if (!error) {
-          setSyncStatus(true, 'Cloud Live');
-          showToast('Haushalts-Einstellungen in Cloud gespeichert');
-          return;
-        }
-      }
-      showToast('Einstellungen lokal gespeichert');
-    }
-
-    async function switchHouseholdCode(customCode) {
-      const raw = customCode || document.getElementById('set-code-input').value;
-      const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '');
-      if (!cleaned) return;
-
-      state.householdCode = cleaned;
-      state.shoppingItems = [];
-      state.fridgeItems = [];
-      localStorage.setItem('sf_household_code', cleaned);
-      closeHouseholdModal();
-      showToast(`Wechsle zu Haushalt ${cleaned}...`);
-      await initCloudSync();
-    }
-
-    function openHouseholdModal() {
-      document.getElementById('modal-code-input').value = state.householdCode;
-      document.getElementById('household-modal').classList.remove('hidden');
-    }
-    function closeHouseholdModal() {
-      document.getElementById('household-modal').classList.add('hidden');
-    }
-    function applyModalCode() {
-      const val = document.getElementById('modal-code-input').value;
-      if (val.trim()) switchHouseholdCode(val);
-    }
-
-    function shareHouseholdCode() {
-      const url = window.location.href;
-      const msg = `Hey! Komm in unsere gemeinsame SparFuchs Einkaufs- & Vorrats-App:
-Link: ${url}
-Unser Haushalts-Code: ${state.householdCode}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg);
-        showToast('Einladungstext & Code in Zwischenablage kopiert!');
-      } else {
-        prompt('Kopiere diesen Einladungstext:', msg);
-      }
-    }
-
-    // =========================================================================
-    // 8. RENDERING FUNCTIONS
-    // =========================================================================
-    function renderAll() {
-      renderHeader();
-      renderShopping();
-      renderFridge();
-      renderRoutesAndDeals();
-      renderSettings();
-      updateBadges();
-      calculateRouteSavings();
-    }
-
-    function renderHeader() {
-      document.getElementById('header-code').textContent = state.householdCode;
-      const loc = [state.household.zip_code, state.household.city].filter(Boolean).join(' ');
-      document.getElementById('header-subtitle').textContent =
-        `${state.household.household_name}${loc ? ' • ' + loc : ''}`;
-    }
-
-    function renderShopping() {
-      // Populate store & member dropdowns
-      const stores = state.household.selected_stores || ALL_STORES;
-      const storeSelect = document.getElementById('shop-store');
-      const currentStoreVal = storeSelect.value;
-      storeSelect.innerHTML = '<option value="">Beliebiger Markt</option>' +
-        stores.map(s => `<option value="${s}">${s}</option>`).join('');
-      if (stores.includes(currentStoreVal)) storeSelect.value = currentStoreVal;
-
-      const memberSelect = document.getElementById('shop-member');
-      const members = state.household.members || ['Ich'];
-      memberSelect.innerHTML = members.map(m => `<option value="${m}">${m}</option>`).join('');
-
-      // Store filter pills
-      const pillsEl = document.getElementById('store-filter-pills');
-      const pillStores = ['ALLE', ...stores];
-      pillsEl.innerHTML = pillStores.map(st => {
-        const active = state.storeFilter === st;
-        return `<button onclick="setStoreFilter('${st}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-          active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-        }">${st === 'ALLE' ? 'Alle Märkte' : st}</button>`;
-      }).join('');
-
-      // Filter items
-      let items = [...state.shoppingItems];
-      if (state.storeFilter !== 'ALLE') {
-        items = items.filter(i => i.store_hint === state.storeFilter);
-      }
-      // Sort unchecked first
-      items.sort((a, b) => Number(a.checked) - Number(b.checked));
-
-      const openItems = items.filter(i => !i.checked);
-      const checkedItems = state.shoppingItems.filter(i => i.checked);
-      const totalSum = openItems.reduce((acc, i) => acc + (Number(i.price) || 0), 0);
-
-      document.getElementById('shop-open-count').textContent = openItems.length;
-      document.getElementById('shop-total-price').textContent = totalSum.toFixed(2).replace('.', ',') + ' €';
-
-      const checkedBox = document.getElementById('checked-actions');
-      if (checkedItems.length > 0) {
-        checkedBox.classList.remove('hidden');
-        document.getElementById('checked-count-label').textContent = `${checkedItems.length} Artikel abgehakt`;
-      } else {
-        checkedBox.classList.add('hidden');
-      }
-
-      const listEl = document.getElementById('shopping-list');
-      if (!items.length) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-400">
-            <i class="fa-solid fa-basket-shopping text-2xl mb-2"></i>
-            <p class="text-sm font-medium text-slate-600">Keine Artikel in dieser Ansicht</p>
-            <p class="text-xs mt-1">Füge oben einen Artikel hinzu oder übernimm Angebote.</p>
-          </div>`;
-        return;
-      }
-
-      listEl.innerHTML = items.map(item => `
-        <div class="bg-white rounded-2xl border ${item.checked ? 'border-slate-100 bg-slate-50/70 opacity-65' : 'border-slate-200'} p-3.5 flex items-center justify-between gap-3 shadow-xs transition">
-          <button onclick="toggleShoppingItem('${item.id}')" class="flex items-center gap-3 flex-1 text-left">
-            <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center transition ${
-              item.checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'
-            }">
-              ${item.checked ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+  <!-- HAUPT-APP (Nur sichtbar wenn eingeloggt) -->
+  <div id="mainApp" class="hidden">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+      <div class="max-w-2xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🦊</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-extrabold text-base tracking-tight text-white">SparFuchs</h1>
+              <span id="cloudStatus" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Cloud Live</span>
             </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${escapeHtml(item.quantity || '1x')}</span>
-                <span class="font-semibold text-sm ${item.checked ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(item.name)}</span>
-                ${item.store_hint ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(item.store_hint)}</span>` : ''}
-              </div>
-              <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
-                <span>${escapeHtml(item.category || '')}</span>
-                ${item.added_by ? `<span>• von ${escapeHtml(item.added_by)}</span>` : ''}
-              </div>
-            </div>
-          </button>
-          <div class="flex items-center gap-2.5">
-            ${Number(item.price) > 0 ? `<span class="text-sm font-bold text-slate-700">${Number(item.price).toFixed(2).replace('.', ',')} €</span>` : ''}
-            <button onclick="deleteShoppingItem('${item.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition" title="Löschen">
-              <i class="fa-solid fa-trash-can text-xs"></i>
-            </button>
+            <p id="headerSubtitle" class="text-[11px] text-slate-400">Haushalt wird geladen…</p>
           </div>
         </div>
-      `).join('');
-    }
 
-    function setStoreFilter(st) {
-      state.storeFilter = st;
-      renderShopping();
-    }
+        <div class="flex items-center gap-2">
+          <button id="installBtn" onclick="triggerInstall()" class="hidden px-2.5 py-1.5 rounded-lg bg-orange-600/20 border border-orange-500/40 text-orange-300 text-xs font-semibold">
+            📲 App installieren
+          </button>
+          <button onclick="handleLogout()" title="Abmelden" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700">
+            Logout
+          </button>
+        </div>
+      </div>
 
-    function renderFridge() {
-      const listEl = document.getElementById('fridge-list');
-      const items = [...state.fridgeItems].sort((a, b) => new Date(a.expiry_date) - new Date(b.expiry_date));
+      <!-- NAVIGATION TABS -->
+      <nav class="max-w-2xl mx-auto grid grid-cols-4 mt-3 border-t border-slate-800/80 pt-1 text-xs">
+        <button onclick="switchTab('shopping')" id="tab-shopping" class="py-2 text-center tab-active">🛒 Einkauf</button>
+        <button onclick="switchTab('fridge')" id="tab-fridge" class="py-2 text-center text-slate-400">❄️ Vorrat & MHD</button>
+        <button onclick="switchTab('deals')" id="tab-deals" class="py-2 text-center text-slate-400">🏷️ Angebote</button>
+        <button onclick="switchTab('settings')" id="tab-settings" class="py-2 text-center text-slate-400">⚙️ Haushalt</button>
+      </nav>
+    </header>
 
-      if (!items.length) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-400">
-            <i class="fa-solid fa-snowflake text-2xl mb-2"></i>
-            <p class="text-sm font-medium text-slate-600">Dein Vorrats- & MHD-Tracker ist noch leer</p>
-            <p class="text-xs mt-1">Trage oben Lebensmittel mit Ablaufdatum ein – die Ampel warnt dich rechtzeitig.</p>
-          </div>`;
-        return;
-      }
+    <main class="max-w-2xl mx-auto p-4 space-y-5">
 
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      listEl.innerHTML = items.map(item => {
-        const exp = new Date(item.expiry_date + 'T00:00:00');
-        const diffDays = Math.round((exp - today) / (1000 * 60 * 60 * 24));
-
-        let borderClass = 'border-emerald-200';
-        let badgeClass = 'bg-emerald-100 text-emerald-800';
-        let statusText = `Noch ${diffDays} Tage`;
-
-        if (diffDays < 0) {
-          borderClass = 'border-red-300 bg-red-50/40';
-          badgeClass = 'bg-red-100 text-red-800';
-          statusText = `Seit ${Math.abs(diffDays)} Tag(en) abgelaufen!`;
-        } else if (diffDays === 0) {
-          borderClass = 'border-red-300 bg-red-50/40';
-          badgeClass = 'bg-red-100 text-red-800';
-          statusText = 'Läuft HEUTE ab!';
-        } else if (diffDays === 1) {
-          borderClass = 'border-red-300 bg-red-50/30';
-          badgeClass = 'bg-red-100 text-red-800';
-          statusText = 'Läuft MORGEN ab';
-        } else if (diffDays <= 4) {
-          borderClass = 'border-amber-300 bg-amber-50/30';
-          badgeClass = 'bg-amber-100 text-amber-800';
-          statusText = `Noch ${diffDays} Tage`;
-        }
-
-        const formattedDate = exp.toLocaleDateString('de-DE');
-
-        return `
-          <div class="bg-white rounded-2xl border ${borderClass} p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${escapeHtml(item.quantity || '1x')}</span>
-                <span class="font-bold text-sm text-slate-900">${escapeHtml(item.name)}</span>
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeClass}">${statusText}</span>
-              </div>
-              <div class="text-xs text-slate-500 flex items-center gap-2">
-                <span><i class="fa-regular fa-calendar mr-1"></i>MHD: ${formattedDate}</span>
-                <span>•</span>
-                <span>${escapeHtml(item.category || 'Kühlung')}</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="consumeFridgeItem('${item.id}', true)" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition" title="Verbraucht & auf Einkaufsliste setzen">
-                <i class="fa-solid fa-cart-plus mr-1"></i> Nachkaufen
-              </button>
-              <button onclick="consumeFridgeItem('${item.id}', false)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="Nur aus Vorrat entfernen">
-                <i class="fa-solid fa-check mr-1"></i> Verbraucht
-              </button>
-            </div>
+      <!-- TAB 1: EINKAUFSLISTE & SPRIT-RECHNER -->
+      <section id="view-shopping" class="space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-orange-400">Neuen Artikel hinzufügen</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input id="itemName" type="text" placeholder="z.B. Cola Zero, Pizza, Katzenstreu..."
+              class="sm:col-span-6 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
+            <select id="itemStore" class="sm:col-span-4 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none">
+              <option value="Lidl">Lidl</option>
+              <option value="REWE">REWE</option>
+              <option value="ALDI">ALDI</option>
+              <option value="Penny">Penny</option>
+              <option value="Rossmann">Rossmann</option>
+              <option value="dm">dm</option>
+              <option value="Edeka">Edeka</option>
+              <option value="Sonstiges">Sonstiges</option>
+            </select>
+            <input id="itemPrice" type="number" step="0.01" placeholder="€ Preis"
+              class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
           </div>
-        `;
-      }).join('');
-    }
+          <button onclick="addShoppingItem()" class="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 font-bold text-sm text-white transition">
+            + Auf die Einkaufsliste
+          </button>
+        </div>
 
-    function renderRoutesAndDeals() {
-      // Personal route presets
-      const routes = (state.household.routes && state.household.routes.length) ? state.household.routes : DEFAULT_ROUTES;
-      const presetsEl = document.getElementById('route-presets');
-      presetsEl.innerHTML = routes.slice(0, 4).map((r, idx) => `
-        <button onclick="applyRoutePreset(${idx})" class="text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition bg-slate-50/60">
-          <div class="flex items-center justify-between gap-1">
-            <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(r.name)}</span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">${r.km} km</span>
+        <!-- EINKAUFSLISTE -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white">Aktuelle Einkaufsliste</h2>
+            <span id="shoppingTotal" class="text-xs font-semibold text-orange-400">Gesamt: 0,00 €</span>
           </div>
-          <div class="text-[11px] text-slate-500 truncate mt-1">${escapeHtml(r.stores || '')}</div>
-        </button>
-      `).join('');
+          <div id="shoppingList" class="space-y-2">
+            <p class="text-xs text-slate-500 py-4 text-center">Noch keine Artikel auf der Liste.</p>
+          </div>
+        </div>
 
-      // Filter deals by household's selected stores
-      const myStores = state.household.selected_stores || ALL_STORES;
-      const filterBar = document.getElementById('deals-store-filter');
-      const dealStores = ['ALLE', ...myStores];
-      filterBar.innerHTML = dealStores.map(st => {
-        const active = state.dealStoreFilter === st;
-        return `<button onclick="setDealStoreFilter('${st}')" class="px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-          active ? 'bg-amber-500 text-white' : 'bg-white border border-slate-200 text-slate-600'
-        }">${st === 'ALLE' ? 'Meine Märkte' : st}</button>`;
-      }).join('');
-
-      let visibleDeals = (state.deals.length ? state.deals : SAMPLE_DEALS).filter(d => myStores.includes(d.store));
-      if (state.dealStoreFilter !== 'ALLE') {
-        visibleDeals = visibleDeals.filter(d => d.store === state.dealStoreFilter);
-      }
-
-      const grid = document.getElementById('deals-grid');
-      if (!visibleDeals.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">Aktuell keine Angebote für diesen Filter.</div>`;
-        return;
-      }
-
-      grid.innerHTML = visibleDeals.map(d => {
-        const saving = d.old_price ? (Number(d.old_price) - Number(d.price)) : 0;
-        return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-xs">
+        <!-- SPRIT- & ROUTEN-CHECK -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-emerald-400">⛽ Lohnt sich die Fahrt? (Sprit-Check)</h2>
+            <button onclick="saveFuelSettings()" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30">
+              Werte speichern
+            </button>
+          </div>
+          <div id="routeQuickButtons" class="flex flex-wrap gap-1.5"></div>
+          <div class="grid grid-cols-3 gap-2">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">${escapeHtml(d.store)}</span>
-                ${saving > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">-${saving.toFixed(2).replace('.', ',')} €</span>` : ''}
-              </div>
-              <h4 class="font-bold text-sm text-slate-900">${escapeHtml(d.title)}</h4>
-              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(d.unit || '')} • ${escapeHtml(d.category || '')}</p>
+              <label class="block text-[11px] text-slate-400 mb-1">Strecke (km)</label>
+              <input id="fuelKm" type="number" step="0.1" value="6" oninput="calcFuel()"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-              <div>
-                <span class="text-lg font-extrabold text-emerald-700">${Number(d.price).toFixed(2).replace('.', ',')} €</span>
-                ${d.old_price ? `<span class="text-xs text-slate-400 line-through ml-1.5">${Number(d.old_price).toFixed(2).replace('.', ',')} €</span>` : ''}
-              </div>
-              <button onclick="addDealToShopping('${d.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-                <i class="fa-solid fa-plus mr-1"></i> Liste
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Verbrauch (L/100)</label>
+              <input id="fuelCons" type="number" step="0.1" value="6.5" oninput="calcFuel()"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Sprit (€/L)</label>
+              <input id="fuelPrice" type="number" step="0.01" value="1.75" oninput="calcFuel()"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Fahrtkosten hin & zurück:</span>
+            <span id="fuelCostResult" class="text-sm font-extrabold text-emerald-400">0,68 €</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VORRAT & MHD -->
+      <section id="view-fridge" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-sky-400">Vorrat & Ablaufdatum (MHD) eintragen</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input id="fridgeName" type="text" placeholder="Produktname (z.B. Sahne, Hackfleisch)"
+              class="sm:col-span-5 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+            <input id="fridgeQty" type="text" placeholder="Menge (z.B. 2x)"
+              class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+            <input id="fridgeExpiry" type="date"
+              class="sm:col-span-4 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <button onclick="addFridgeItem()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-sm text-white transition">
+            + In den Vorrat legen
+          </button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <h2 class="text-sm font-bold text-white mb-3">Dein Vorrat (nach Ablaufdatum sortiert)</h2>
+          <div id="fridgeList" class="space-y-2">
+            <p class="text-xs text-slate-500 py-4 text-center">Noch keine Vorräte eingetragen.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ANGEBOTE -->
+      <section id="view-deals" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-amber-400">🏷️ Aktuelle Markt-Deals</h2>
+            <span class="text-[11px] text-slate-400">Direkt auf Liste übernehmbar</span>
+          </div>
+          <div id="dealsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HAUSHALT & EINSTELLUNGEN -->
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+          <div>
+            <h2 class="text-sm font-bold text-orange-400">🏠 Dein geschützter Haushalt</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Angemeldet als: <span id="userEmailDisplay" class="text-white font-semibold"></span></p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] text-slate-400">Aktiver Haushalts-Code</p>
+              <p id="activeHouseholdCode" class="text-base font-extrabold text-orange-400 tracking-wider">—</p>
+            </div>
+            <button onclick="copyHouseholdCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">
+              Code kopieren
+            </button>
+          </div>
+
+          <!-- Anderen Haushalt beitreten -->
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <label class="block text-xs font-semibold text-slate-300">Familien-Haushalt beitreten oder wechseln</label>
+            <div class="flex gap-2">
+              <input id="joinCodeInput" type="text" placeholder="Einladungscode eingeben"
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm uppercase text-white" />
+              <button onclick="joinOrCreateHousehold()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-orange-400 border border-slate-700">
+                Beitreten
               </button>
             </div>
           </div>
-        `;
-      }).join('');
-    }
 
-    function setDealStoreFilter(st) {
-      state.dealStoreFilter = st;
-      renderRoutesAndDeals();
-    }
-
-    function renderSettings() {
-      document.getElementById('set-code-input').value = state.householdCode;
-      document.getElementById('set-household-name').value = state.household.household_name || '';
-      document.getElementById('set-zip').value = state.household.zip_code || '';
-      document.getElementById('set-city').value = state.household.city || '';
-      document.getElementById('set-members').value = (state.household.members || ['Ich']).join(', ');
-
-      const selected = state.household.selected_stores || [];
-      document.getElementById('store-checkboxes').innerHTML = ALL_STORES.map(st => `
-        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer text-xs font-semibold text-slate-700">
-          <input type="checkbox" value="${st}" ${selected.includes(st) ? 'checked' : ''} class="store-cb rounded text-emerald-600 focus:ring-emerald-500" />
-          ${st}
-        </label>
-      `).join('');
-
-      const routes = state.household.routes || DEFAULT_ROUTES;
-      const editorEl = document.getElementById('custom-routes-editor');
-      let html = '';
-      for (let i = 0; i < 4; i++) {
-        const r = routes[i] || { name: '', stores: '', km: '' };
-        html += `
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-            <input id="route-name-${i}" type="text" value="${escapeHtml(r.name || '')}" placeholder="Route ${i + 1} Name (z. B. Arbeitsweg)"
-              class="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium" />
-            <input id="route-stores-${i}" type="text" value="${escapeHtml(r.stores || '')}" placeholder="Märkte (z. B. Lidl + Penny)"
-              class="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-            <input id="route-km-${i}" type="number" step="0.5" value="${r.km || ''}" placeholder="km"
-              class="sm:col-span-2 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-semibold" />
-          </div>
-        `;
-      }
-      editorEl.innerHTML = html;
-    }
-
-    function updateBadges() {
-      const openShop = state.shoppingItems.filter(i => !i.checked).length;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const urgentFridge = state.fridgeItems.filter(i => {
-        const exp = new Date(i.expiry_date + 'T00:00:00');
-        return Math.round((exp - today) / (1000 * 60 * 60 * 24)) <= 3;
-      }).length;
-
-      document.getElementById('badge-shopping-desktop').textContent = openShop;
-      document.getElementById('badge-shopping-mobile').textContent = openShop;
-      document.getElementById('badge-fridge-desktop').textContent = urgentFridge;
-      document.getElementById('badge-fridge-mobile').textContent = urgentFridge;
-    }
-
-    function switchTab(tabName) {
-      state.activeTab = tabName;
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isTarget = btn.getAttribute('data-tab') === tabName;
-        if (btn.closest('nav.md\:hidden')) {
-          btn.className = `nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
-            isTarget ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500'
-          }`;
-        } else {
-          btn.className = `nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
-            isTarget ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`;
-        }
-      });
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    // Set default date in fridge form to +5 days
-    const defaultDate = new Date();
-    defaultDate.setDate(defaultDate.getDate() + 5);
-    document.getElementById('fridge-expiry').value = defaultDate.toISOString().split('T')[0];
-
-    // Initialize App
-    switchTab('shopping');
-    initCloudSync();
-  </script>
-</body>
-</html>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">PLZ</label>
+              <input id="setZip" type="text" placeholder="51371"
+                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+            </div>
