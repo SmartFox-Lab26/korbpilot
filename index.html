@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function setupPWA() {
-      // Custom SVG Icon: Einkaufskorb als schnittiges Auto
+      // Custom SVG Icon: Offener Einkaufskorb auf großen Autorädern
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
         <defs>
           <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -21,25 +21,26 @@
           </linearGradient>
         </defs>
         <rect width="512" height="512" rx="115" fill="url(#bg)"/>
-        <!-- Speed-Linien -->
-        <line x1="65" y1="235" x2="115" y2="235" stroke="#fed7aa" stroke-width="12" stroke-linecap="round"/>
-        <line x1="50" y1="275" x2="105" y2="275" stroke="#fed7aa" stroke-width="12" stroke-linecap="round"/>
-        <!-- Einkaufskorb-Karosserie -->
-        <path d="M125 215 L370 215 L405 275 L405 320 C405 332 395 342 383 342 L135 342 C123 342 115 332 115 320 L115 230 C115 221 120 215 125 215 Z" fill="#ffffff"/>
-        <!-- Korb-Gitterlinien -->
-        <line x1="175" y1="235" x2="175" y2="305" stroke="#fdba74" stroke-width="10" stroke-linecap="round"/>
-        <line x1="225" y1="235" x2="225" y2="305" stroke="#fdba74" stroke-width="10" stroke-linecap="round"/>
-        <line x1="275" y1="235" x2="275" y2="305" stroke="#fdba74" stroke-width="10" stroke-linecap="round"/>
-        <line x1="325" y1="235" x2="325" y2="305" stroke="#fdba74" stroke-width="10" stroke-linecap="round"/>
-        <!-- Korb-Tragegriff als Dach/Spoiler -->
-        <path d="M165 215 L195 155 L315 155 L345 215" fill="none" stroke="#fff7ed" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-        <!-- Frontscheinwerfer -->
-        <rect x="385" y="275" width="22" height="16" rx="6" fill="#fef08a"/>
-        <!-- Autoräder -->
-        <circle cx="180" cy="348" r="42" fill="#0f172a"/>
-        <circle cx="180" cy="348" r="18" fill="#cbd5e1"/>
-        <circle cx="340" cy="348" r="42" fill="#0f172a"/>
-        <circle cx="340" cy="348" r="18" fill="#cbd5e1"/>
+        <!-- Einkaufskorb-Trapez (offen nach oben) -->
+        <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+        <!-- Oberer Korb-Rand -->
+        <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
+        <!-- Korb-Gitter (Längs- & Querstreben) -->
+        <line x1="165" y1="185" x2="180" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="225" y1="185" x2="230" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="287" y1="185" x2="282" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="347" y1="185" x2="332" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="120" y1="225" x2="392" y2="225" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
+        <line x1="130" y1="265" x2="382" y2="265" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
+        <!-- Tragegriff links am Korb -->
+        <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
+        <!-- Große Autoräder -->
+        <circle cx="170" cy="355" r="56" fill="#0f172a"/>
+        <circle cx="170" cy="355" r="26" fill="#e2e8f0"/>
+        <circle cx="170" cy="355" r="10" fill="#0f172a"/>
+        <circle cx="342" cy="355" r="56" fill="#0f172a"/>
+        <circle cx="342" cy="355" r="26" fill="#e2e8f0"/>
+        <circle cx="342" cy="355" r="10" fill="#0f172a"/>
       </svg>`;
       const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
       const l1 = document.createElement('link'); l1.rel = 'icon'; l1.href = iconUrl; document.head.appendChild(l1);
@@ -74,11 +75,16 @@
     <div class="w-full max-w-md glass-card rounded-3xl p-6 shadow-2xl">
       <div class="flex flex-col items-center text-center mb-6">
         <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-lg shadow-orange-600/30 mb-3">
-          <svg class="w-11 h-11" viewBox="0 0 512 512">
-            <path d="M125 215 L370 215 L405 275 L405 320 C405 332 395 342 383 342 L135 342 C123 342 115 332 115 320 L115 230 C115 221 120 215 125 215 Z" fill="#ffffff"/>
-            <path d="M165 215 L195 155 L315 155 L345 215" fill="none" stroke="#fff7ed" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="180" cy="348" r="42" fill="#0f172a"/><circle cx="180" cy="348" r="18" fill="#cbd5e1"/>
-            <circle cx="340" cy="348" r="42" fill="#0f172a"/><circle cx="340" cy="348" r="18" fill="#cbd5e1"/>
+          <svg class="w-12 h-12" viewBox="0 0 512 512">
+            <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+            <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
+            <line x1="175" y1="188" x2="188" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+            <line x1="256" y1="188" x2="256" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+            <line x1="337" y1="188" x2="324" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+            <line x1="125" y1="240" x2="387" y2="240" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+            <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="170" cy="355" r="56" fill="#0f172a"/><circle cx="170" cy="355" r="25" fill="#e2e8f0"/>
+            <circle cx="342" cy="355" r="56" fill="#0f172a"/><circle cx="342" cy="355" r="25" fill="#e2e8f0"/>
           </svg>
         </div>
         <h1 class="text-2xl font-extrabold tracking-tight text-white">KorbPilot</h1>
@@ -121,11 +127,16 @@
       <div class="max-w-2xl mx-auto flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-md">
-            <svg class="w-7 h-7" viewBox="0 0 512 512">
-              <path d="M125 215 L370 215 L405 275 L405 320 C405 332 395 342 383 342 L135 342 C123 342 115 332 115 320 L115 230 C115 221 120 215 125 215 Z" fill="#ffffff"/>
-              <path d="M165 215 L195 155 L315 155 L345 215" fill="none" stroke="#fff7ed" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="180" cy="348" r="42" fill="#0f172a"/><circle cx="180" cy="348" r="18" fill="#cbd5e1"/>
-              <circle cx="340" cy="348" r="42" fill="#0f172a"/><circle cx="340" cy="348" r="18" fill="#cbd5e1"/>
+            <svg class="w-8 h-8" viewBox="0 0 512 512">
+              <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+              <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
+              <line x1="175" y1="188" x2="188" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+              <line x1="256" y1="188" x2="256" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+              <line x1="337" y1="188" x2="324" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+              <line x1="125" y1="240" x2="387" y2="240" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+              <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
+              <circle cx="170" cy="355" r="56" fill="#0f172a"/><circle cx="170" cy="355" r="25" fill="#e2e8f0"/>
+              <circle cx="342" cy="355" r="56" fill="#0f172a"/><circle cx="342" cy="355" r="25" fill="#e2e8f0"/>
             </svg>
           </div>
           <div>
@@ -163,7 +174,7 @@
       <!-- TAB 1: EINKAUFSLISTE & INTELLIGENTER SPAR-ROUTENPLANER -->
       <section id="view-shopping" class="space-y-4">
 
-        <!-- ARTIKEL HINZUFÜGEN (INKL. NORMALPREIS FÜR ERSPARNIS-RECHNUNG) -->
+        <!-- ARTIKEL HINZUFÜGEN -->
         <div class="glass-card rounded-3xl p-4 space-y-3 shadow-lg">
           <div class="flex justify-between items-center">
             <h2 class="text-sm font-bold text-orange-400">🛒 Artikel auf die Liste</h2>
@@ -251,7 +262,7 @@
                 </div>
               </div>
 
-              <!-- NETTO-ERSPARNIS FAZIT (EINKAUFS-RABATT MINUS EXTRA-SPRIT) -->
+              <!-- NETTO-ERSPARNIS FAZIT -->
               <div id="netSavingsBanner" class="p-3 rounded-xl border text-xs">
                 <div class="flex items-center justify-between font-bold">
                   <span id="netSavingsTitle">Spar-Bilanz der Tour:</span>
@@ -274,7 +285,7 @@
             </div>
 
             <a id="openGoogleMapsBtn" href="#" target="_blank" rel="noopener"
-              class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white text-center flex items-center justify-center gap-2 shadow-md transition">
+              class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white text-center shadow-md transition">
               🗺️ Optimierte Route in Google Maps starten
             </a>
           </div>
@@ -298,7 +309,7 @@
         </div>
       </section>
 
-      <!-- TAB 3: EIGENE WOCHEN-DEALS & PROSPEKT-SCHNELLLINKS (OHNE PLATZHALTER) -->
+      <!-- TAB 3: EIGENE WOCHEN-DEALS & PROSPEKT-SCHNELLLINKS -->
       <section id="view-deals" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-4 space-y-3">
           <div>
@@ -608,7 +619,7 @@
           }
         }
       }
-      permute(stops.slice(0, 5)); // bis 5 Stopps exakt permutieren
+      permute(stops.slice(0, 5));
       let best = stops;
       let bestScore = Infinity;
       for (const p of perms) {
@@ -799,7 +810,6 @@
         return;
       }
 
-      // Optimale Reihenfolge berechnen
       const orderedStops = getOptimalStopOrder(startObj, rawStops, homePlace);
       const chainNames = [startObj.name, ...orderedStops.map(s => s.name), 'Zuhause'];
       summaryEl.textContent = chainNames.join(' ➔ ');
@@ -824,7 +834,6 @@
       document.getElementById('routeDetourKm').textContent = '+' + detourKm.toFixed(1).replace('.', ',') + ' km';
       document.getElementById('routeDetourCost').textContent = '+' + detourCost.toFixed(2).replace('.', ',') + ' € Mehrkosten';
 
-      // Wirtschaftlichkeits-Bilanz: Deal-Ersparnis der gewählten Märkte vs. Extra-Spritkosten
       let routeSavings = 0;
       for (const item of openShoppingItems) {
         const reg = parseFloat(item.regular_price || 0);
@@ -935,7 +944,6 @@
       if (regVal > 0) payload.regular_price = regVal;
 
       const { error } = await sb.from('shopping_items').insert(payload);
-      // Fallback falls Spalte regular_price in DB noch nicht existiert
       if (error && payload.regular_price !== undefined) {
         delete payload.regular_price;
         await sb.from('shopping_items').insert(payload);
@@ -973,13 +981,14 @@
           else if (diffDays <= 3) badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">Bald: ${f}</span>`;
           else badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">MHD: ${f}</span>`;
         }
+        const safeName = String(i.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         return `<div class="flex justify-between items-center p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
           <div>
             <p class="text-sm font-semibold">${esc(i.name)} <span class="text-xs text-slate-400 font-normal">${esc(i.quantity)}</span></p>
             <div class="mt-1">${badge}</div>
           </div>
           <div class="flex gap-2">
-            <button type="button" onclick="addItem('${esc(i.name)}','Lidl',0,0)" class="px-2.5 py-1 rounded-xl bg-orange-600/20 text-orange-300 text-[11px] font-semibold">+ Liste</button>
+            <button type="button" onclick="addItem('${safeName}','Lidl',0,0)" class="px-2.5 py-1 rounded-xl bg-orange-600/20 text-orange-300 text-[11px] font-semibold">+ Liste</button>
             <button type="button" onclick="delFridge('${i.id}')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 text-[11px]">Leer</button>
           </div>
         </div>`;
@@ -1003,7 +1012,7 @@
     });
     window.delFridge = async (id) => { await sb.from('fridge_items').delete().eq('id', id); loadFridge(); };
 
-    // EIGENE HAUSHALTS-DEALS (OHNE VORGEFERTIGTE PLATZHALTER)
+    // EIGENE HAUSHALTS-DEALS
     function renderDeals() {
       const el = document.getElementById('dealsList');
       if (!householdDeals.length) {
@@ -1014,6 +1023,8 @@
         const p = Number(d.price || 0);
         const reg = Number(d.regPrice || 0);
         const save = (reg > p && p > 0) ? (reg - p) : 0;
+        const safeTitle = String(d.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeStore = String(d.store || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         return `<div class="flex justify-between items-center p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
           <div>
             <div class="flex items-center gap-1.5">
@@ -1024,7 +1035,7 @@
             <p class="text-xs text-emerald-400 font-extrabold">${p.toFixed(2).replace('.', ',')} € ${reg > p ? `<span class="text-slate-500 line-through font-normal ml-1">${reg.toFixed(2).replace('.', ',')} €</span>` : ''}</p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="addItem('${esc(d.title)}','${esc(d.store)}',${p},${reg})" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white">+ Liste</button>
+            <button type="button" onclick="addItem('${safeTitle}','${safeStore}',${p},${reg})" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white">+ Liste</button>
             <button type="button" onclick="deleteDeal('${d.id}')" class="text-slate-500 hover:text-red-400 px-1.5 text-xs">✕</button>
           </div>
         </div>`;
