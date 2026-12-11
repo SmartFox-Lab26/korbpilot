@@ -110,16 +110,15 @@
     </div>
   </div>
 
-  <!-- ERSTEINRICHTUNGS-ASSISTENT FÜR NEUKUNDEN (WIRD GEZEIGT WENN NOCH KEIN ZUHAUSE GESETZT IST) -->
+  <!-- ERSTEINRICHTUNGS-ASSISTENT FÜR NEUKUNDEN -->
   <div id="onboardingModal" class="hidden fixed inset-0 z-40 bg-[#090d16]/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-lg glass-card rounded-3xl p-5 space-y-4 border-orange-500/40 shadow-2xl my-auto">
       <div class="text-center">
         <span class="px-3 py-1 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold">Willkommen bei KorbPilot</span>
         <h2 class="text-xl font-extrabold text-white mt-2">Schnell-Einrichtung (1 Minute)</h2>
-        <p class="text-xs text-slate-400 mt-1">Hinterlege einmalig dein Zuhause und deine Märkte – danach läuft alles automatisch im Hintergrund.</p>
+        <p class="text-xs text-slate-400 mt-1">Hinterlege einmalig dein Zuhause, deine Märkte und deinen Fahrzeug-Antrieb.</p>
       </div>
 
-      <!-- SCHRITT 1: ZUHAUSE -->
       <div class="p-3.5 rounded-2xl bg-slate-950 border border-orange-500/40 space-y-2">
         <label class="block text-xs font-bold text-orange-300">1. Deine Zuhause-Adresse (für Spar-Routen)</label>
         <div class="flex gap-2">
@@ -130,7 +129,6 @@
         <p id="obHomeStatus" class="text-[11px] text-emerald-400 hidden"></p>
       </div>
 
-      <!-- SCHRITT 2: MÄRKTE & ORTE -->
       <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
         <label class="block text-xs font-bold text-slate-200">2. Deine Stammmärkte & Orte (z. B. Arbeit, Lidl, REWE)</label>
         <div class="grid grid-cols-3 gap-2">
@@ -148,15 +146,25 @@
         <div id="obSavedList" class="flex flex-wrap gap-1.5 pt-1"></div>
       </div>
 
-      <!-- SCHRITT 3: AUTO-VERBRAUCH -->
-      <div class="grid grid-cols-2 gap-2">
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-          <span class="text-[11px] text-slate-400">Verbrauch (L):</span>
-          <input id="obFuelCons" type="number" step="0.1" value="6.5" class="w-14 bg-transparent text-right text-xs font-bold text-white" />
+      <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200">3. Fahrzeug-Antrieb & Verbrauch</span>
+          <select id="obFuelType" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white">
+            <option value="benzin">⛽ Benzin</option>
+            <option value="diesel">🛢️ Diesel</option>
+            <option value="lpg">🔥 LPG (Autogas)</option>
+            <option value="strom">⚡ Strom (Elektro)</option>
+          </select>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-          <span class="text-[11px] text-slate-400">Sprit (€/L):</span>
-          <input id="obFuelPrice" type="number" step="0.01" value="1.75" class="w-14 bg-transparent text-right text-xs font-bold text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2 rounded-xl bg-slate-900 flex items-center justify-between">
+            <span id="obFuelConsLabel" class="text-[11px] text-slate-400">Verbrauch (L):</span>
+            <input id="obFuelCons" type="number" step="0.1" value="6.5" class="w-14 bg-transparent text-right text-xs font-bold text-white" />
+          </div>
+          <div class="p-2 rounded-xl bg-slate-900 flex items-center justify-between">
+            <span id="obFuelPriceLabel" class="text-[11px] text-slate-400">Preis (€/L):</span>
+            <input id="obFuelPrice" type="number" step="0.01" value="1.75" class="w-14 bg-transparent text-right text-xs font-bold text-white" />
+          </div>
         </div>
       </div>
 
@@ -168,349 +176,218 @@
       </div>
     </div>
   </div>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ea580c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KorbPilot" />
+  <title>KorbPilot – Smarter Einkauf & Spar-Route</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function setupPWA() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#c2410c"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+        <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+        <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
+        <line x1="165" y1="185" x2="180" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="225" y1="185" x2="230" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="287" y1="185" x2="282" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="347" y1="185" x2="332" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+        <line x1="120" y1="225" x2="392" y2="225" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
+        <line x1="130" y1="265" x2="382" y2="265" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
+        <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="170" cy="355" r="56" fill="#0f172a"/><circle cx="170" cy="355" r="26" fill="#e2e8f0"/><circle cx="170" cy="355" r="10" fill="#0f172a"/>
+        <circle cx="342" cy="355" r="56" fill="#0f172a"/><circle cx="342" cy="355" r="26" fill="#e2e8f0"/><circle cx="342" cy="355" r="10" fill="#0f172a"/>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+      const l1 = document.createElement('link'); l1.rel = 'icon'; l1.href = iconUrl; document.head.appendChild(l1);
+      const l2 = document.createElement('link'); l2.rel = 'apple-touch-icon'; l2.href = iconUrl; document.head.appendChild(l2);
+      const manifest = {
+        name: "KorbPilot",
+        short_name: "KorbPilot",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#090d16",
+        theme_color: "#ea580c",
+        icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+      };
+      const ml = document.createElement('link');
+      ml.rel = 'manifest';
+      ml.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+      document.head.appendChild(ml);
+    })();
+  </script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; background-color: #090d16; }
+    .glass-card { background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.65); }
+    .tab-btn-active { background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff; box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35); }
+    .chip-active { background: rgba(249, 115, 22, 0.22); border-color: #f97316; color: #fdba74; font-weight: 700; }
+    .chip-store-active { background: rgba(16, 185, 129, 0.22); border-color: #10b981; color: #6ee7b7; font-weight: 700; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen pb-28">
 
-  <!-- HAUPT-APP -->
-  <div id="mainApp" class="hidden">
-    <!-- TOP HEADER MIT EINSTELLUNGEN-ZAHNRAD -->
-    <header class="sticky top-0 z-30 bg-[#090d16]/95 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
-      <div class="max-w-2xl mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-md">
-            <svg class="w-8 h-8" viewBox="0 0 512 512">
-              <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
-              <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
-              <line x1="175" y1="188" x2="188" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
-              <line x1="256" y1="188" x2="256" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
-              <line x1="337" y1="188" x2="324" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
-              <line x1="125" y1="240" x2="387" y2="240" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
-              <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
-              <circle cx="170" cy="355" r="56" fill="#0f172a"/><circle cx="170" cy="355" r="25" fill="#e2e8f0"/>
-              <circle cx="342" cy="355" r="56" fill="#0f172a"/><circle cx="342" cy="355" r="25" fill="#e2e8f0"/>
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="font-extrabold text-base tracking-tight text-white">KorbPilot</h1>
-              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Live-Sync</span>
-            </div>
-            <p id="headerSubtitle" class="text-[11px] text-slate-400">Lädt Haushalt…</p>
-          </div>
+  <!-- LOGIN / REGISTRIERUNG -->
+  <div id="authScreen" class="fixed inset-0 z-50 bg-[#090d16] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md glass-card rounded-3xl p-6 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-lg shadow-orange-600/30 mb-3">
+          <svg class="w-12 h-12" viewBox="0 0 512 512">
+            <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+            <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
+            <line x1="175" y1="188" x2="188" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+            <line x1="256" y1="188" x2="256" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+            <line x1="337" y1="188" x2="324" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
+            <line x1="125" y1="240" x2="387" y2="240" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+            <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="170" cy="355" r="56" fill="#0f172a"/><circle cx="170" cy="355" r="25" fill="#e2e8f0"/>
+            <circle cx="342" cy="355" r="56" fill="#0f172a"/><circle cx="342" cy="355" r="25" fill="#e2e8f0"/>
+          </svg>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="openSettingsBtn" title="Einstellungen, Orte & Märkte" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
-            ⚙️ Einstellungen
-          </button>
-          <button type="button" id="logoutBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs font-medium border border-slate-800">
-            Logout
-          </button>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">KorbPilot</h1>
+        <p class="text-xs text-slate-400 mt-1">Smarter Einkauf, Vorrat & Spar-Routenplaner</p>
+      </div>
+
+      <div class="grid grid-cols-2 bg-slate-950/90 p-1 rounded-2xl mb-5 border border-slate-800">
+        <button type="button" id="btnModeLogin" class="py-2.5 text-sm font-semibold rounded-xl bg-orange-600 text-white transition">Anmelden</button>
+        <button type="button" id="btnModeSignup" class="py-2.5 text-sm font-semibold rounded-xl text-slate-400 transition">Konto erstellen</button>
+      </div>
+
+      <div id="authError" class="hidden mb-4 p-3 rounded-xl bg-red-950/80 border border-red-600 text-red-200 text-xs"></div>
+      <div id="authSuccess" class="hidden mb-4 p-3 rounded-xl bg-emerald-950/80 border border-emerald-600 text-emerald-200 text-xs"></div>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">E-Mail-Adresse</label>
+          <input id="authEmail" type="email" required placeholder="name@beispiel.de" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-orange-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Passwort (mind. 6 Zeichen)</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-orange-500 focus:outline-none" />
+        </div>
+        <div id="signupHouseholdField" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Eigener Haushalts-Code (optional)</label>
+          <input id="authHouseholdCode" type="text" placeholder="z.B. PILOT-01" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm uppercase focus:border-orange-500 focus:outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">Leer lassen für automatischen Code oder gemeinsamen Familiencode eingeben.</p>
+        </div>
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 font-bold text-white text-sm shadow-lg shadow-orange-600/25">
+          Einloggen
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ERSTEINRICHTUNGS-ASSISTENT FÜR NEUKUNDEN -->
+  <div id="onboardingModal" class="hidden fixed inset-0 z-40 bg-[#090d16]/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg glass-card rounded-3xl p-5 space-y-4 border-orange-500/40 shadow-2xl my-auto">
+      <div class="text-center">
+        <span class="px-3 py-1 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold">Willkommen bei KorbPilot</span>
+        <h2 class="text-xl font-extrabold text-white mt-2">Schnell-Einrichtung (1 Minute)</h2>
+        <p class="text-xs text-slate-400 mt-1">Hinterlege einmalig dein Zuhause, deine Märkte und deinen Fahrzeug-Antrieb.</p>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950 border border-orange-500/40 space-y-2">
+        <label class="block text-xs font-bold text-orange-300">1. Deine Zuhause-Adresse (für Spar-Routen)</label>
+        <div class="flex gap-2">
+          <input id="obHomeInput" type="text" placeholder="Straße Hausnr., PLZ Ort..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <button type="button" id="obSearchHomeBtn" class="px-3.5 py-2 rounded-xl bg-orange-600 font-bold text-xs text-white">Suchen</button>
+        </div>
+        <div id="obHomeSuggestions" class="hidden space-y-1"></div>
+        <p id="obHomeStatus" class="text-[11px] text-emerald-400 hidden"></p>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+        <label class="block text-xs font-bold text-slate-200">2. Deine Stammmärkte & Orte (z. B. Arbeit, Lidl, REWE)</label>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="obPlaceType" class="px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+            <option value="store">🛒 Markt</option>
+            <option value="place">📌 Ort</option>
+          </select>
+          <input id="obPlaceName" type="text" placeholder="Name (z.B. Lidl)" class="col-span-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        </div>
+        <div class="flex gap-2">
+          <input id="obPlaceAddr" type="text" placeholder="Adresse des Marktes / Ortes..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <button type="button" id="obAddPlaceBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 font-bold text-xs text-white">+</button>
+        </div>
+        <div id="obPlaceSuggestions" class="hidden space-y-1"></div>
+        <div id="obSavedList" class="flex flex-wrap gap-1.5 pt-1"></div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200">3. Fahrzeug-Antrieb & Verbrauch</span>
+          <select id="obFuelType" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white">
+            <option value="benzin">⛽ Benzin</option>
+            <option value="diesel">🛢️ Diesel</option>
+            <option value="lpg">🔥 LPG (Autogas)</option>
+            <option value="strom">⚡ Strom (Elektro)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2 rounded-xl bg-slate-900 flex items-center justify-between">
+            <span id="obFuelConsLabel" class="text-[11px] text-slate-400">Verbrauch (L):</span>
+            <input id="obFuelCons" type="number" step="0.1" value="6.5" class="w-14 bg-transparent text-right text-xs font-bold text-white" />
+          </div>
+          <div class="p-2 rounded-xl bg-slate-900 flex items-center justify-between">
+            <span id="obFuelPriceLabel" class="text-[11px] text-slate-400">Preis (€/L):</span>
+            <input id="obFuelPrice" type="number" step="0.01" value="1.75" class="w-14 bg-transparent text-right text-xs font-bold text-white" />
+          </div>
         </div>
       </div>
-    </header>
 
-    <!-- DASHBOARD KENNZAHLEN -->
-    <div class="max-w-2xl mx-auto px-4 pt-4">
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="glass-card rounded-2xl p-3 text-center">
-          <p class="text-[10px] uppercase tracking-wider text-slate-400">Einkaufswert</p>
-          <p id="statOpenSum" class="text-base sm:text-lg font-extrabold text-white mt-0.5">0,00 €</p>
-        </div>
-        <div class="glass-card rounded-2xl p-3 text-center">
-          <p class="text-[10px] uppercase tracking-wider text-slate-400">Deal-Ersparnis</p>
-          <p id="statSavedSum" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">0,00 €</p>
-        </div>
-        <div class="glass-card rounded-2xl p-3 text-center">
-          <p class="text-[10px] uppercase tracking-wider text-slate-400">MHD Bald</p>
-          <p id="statExpiring" class="text-base sm:text-lg font-extrabold text-sky-400 mt-0.5">0</p>
-        </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="obSkipBtn" class="px-4 py-3 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Später</button>
+        <button type="button" id="obFinishBtn" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 font-bold text-sm text-white shadow-lg">
+          Einrichtung abschließen & starten
+        </button>
       </div>
     </div>
-
-    <main class="max-w-2xl mx-auto p-4 space-y-5">
-
-      <!-- TAB 1: REINE EINKAUFSLISTE -->
-      <section id="view-shopping" class="space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-3 shadow-lg">
-          <div class="flex justify-between items-center">
-            <h2 class="text-sm font-bold text-orange-400">🛒 Artikel auf die Liste</h2>
-            <span class="text-[11px] text-slate-400">Normalpreis optional für Spar-Check</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="itemName" type="text" placeholder="Artikel (z.B. Kaffee, Pizza, Streu...)" class="sm:col-span-5 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
-            <select id="itemStore" class="sm:col-span-3 px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none">
-              <option value="Lidl">Lidl</option>
-              <option value="REWE">REWE</option>
-              <option value="ALDI">ALDI</option>
-              <option value="Kaufland">Kaufland</option>
-              <option value="Penny">Penny</option>
-              <option value="Rossmann">Rossmann</option>
-              <option value="dm">dm</option>
-              <option value="Edeka">Edeka</option>
-              <option value="Netto">Netto</option>
-              <option value="Sonstiges">Sonstiges</option>
-            </select>
-            <input id="itemPrice" type="number" step="0.01" placeholder="Preis €" class="sm:col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
-            <input id="itemRegularPrice" type="number" step="0.01" placeholder="Normal €" class="sm:col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-emerald-300 placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
-          </div>
-          <button type="button" id="addShoppingBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 font-bold text-sm text-white shadow-md">
-            + Hinzufügen
-          </button>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 shadow-lg">
-          <div class="flex justify-between items-center mb-3">
-            <h2 class="text-sm font-bold text-white">Aktuelle Einkaufsliste</h2>
-            <span id="shoppingTotal" class="text-xs font-semibold text-orange-400">Offen: 0,00 €</span>
-          </div>
-          <div id="shoppingList" class="space-y-2"></div>
-        </div>
-      </section>
-
-      <!-- TAB 2: EIGENE SEITE FÜR DEN INTELLIGENTEN SPAR-ROUTENPLANER -->
-      <section id="view-route" class="hidden space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-4 shadow-lg border-emerald-500/30">
-          <div class="flex justify-between items-start">
-            <div>
-              <h2 class="text-sm font-bold text-emerald-400">🧭 Intelligenter Spar-Routenplaner</h2>
-              <p class="text-[11px] text-slate-400 mt-0.5">Ziel ist <span class="text-white font-semibold">🏠 Zuhause</span> – sortiert Stopps automatisch nach kürzestem Weg:</p>
-            </div>
-            <button type="button" id="routeEditPlacesBtn" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
-              ⚙️ Orte verwalten
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Startpunkt wählen</label>
-            <div id="startPlaceChips" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Stopps auf dem Weg nach Hause</label>
-              <button type="button" id="autoSelectFromListBtn" class="text-[11px] text-emerald-400 hover:underline font-semibold">
-                ✨ Märkte aus Liste wählen
-              </button>
-            </div>
-            <div id="stopPlaceChips" class="flex flex-wrap gap-2"></div>
-            <p id="noPlacesHint" class="hidden text-xs text-amber-300 bg-amber-950/50 border border-amber-700/60 p-2.5 rounded-xl">
-              Hinterlege unter <b>⚙️ Einstellungen</b> deine Adresse für <b>Zuhause</b> und deine Märkte, damit die Route berechnet wird.
-            </p>
-          </div>
-
-          <div id="routeResultBox" class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
-            <div class="flex items-start justify-between gap-2 text-xs">
-              <span class="text-slate-400 shrink-0">Optimale Reihenfolge:</span>
-              <span id="routeSummaryText" class="font-semibold text-white text-right">Bitte Start & Stopp wählen</span>
-            </div>
-
-            <div id="routeComparisonGrid" class="hidden space-y-2.5">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <p class="text-[10px] text-slate-400">Gesamtstrecke Tour</p>
-                  <p id="routeTotalKm" class="text-sm font-extrabold text-white mt-0.5">0,0 km</p>
-                  <p id="routeTotalCost" class="text-[11px] text-slate-400">0,00 € Sprit</p>
-                </div>
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <p class="text-[10px] text-slate-400">Echter Umweg (Extra-Sprit)</p>
-                  <p id="routeDetourKm" class="text-sm font-extrabold text-amber-300 mt-0.5">+0,0 km</p>
-                  <p id="routeDetourCost" class="text-[11px] text-amber-300">+0,00 € Mehrkosten</p>
-                </div>
-              </div>
-
-              <div id="netSavingsBanner" class="p-3 rounded-xl border text-xs">
-                <div class="flex items-center justify-between font-bold">
-                  <span id="netSavingsTitle">Spar-Bilanz der Tour:</span>
-                  <span id="netSavingsAmount" class="text-sm">0,00 €</span>
-                </div>
-                <p id="netSavingsDesc" class="text-[11px] mt-1 opacity-90"></p>
-              </div>
-            </div>
-
-            <a id="openGoogleMapsBtn" href="#" target="_blank" rel="noopener"
-              class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white text-center shadow-md transition">
-              🗺️ Optimierte Route in Google Maps starten
-            </a>
-          </div>
-        </div>
-      </section>
-      <!-- TAB 3: ANGEBOTS-ALARM FÜR DEINE EINKAUFSLISTE & WUNSCHARTIKEL -->
-      <section id="view-deals" class="hidden space-y-4">
-        <!-- AUTOMATISCHER DEAL-ALARM AUS DER EINKAUFSLISTE -->
-        <div class="glass-card rounded-3xl p-4 space-y-3 border-amber-500/30">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold text-amber-400">🔔 Angebots-Alarm für deine Einkaufsliste</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Prüfe mit einem Tipp, welcher Markt deine geplanten Artikel gerade im Angebot hat:</p>
-            </div>
-          </div>
-          <div id="dealListAlerts" class="space-y-2.5"></div>
-        </div>
-
-        <!-- WEITERES WUNSCHPRODUKT PRÜFEN & DIREKT AUF DIE LISTE SETZEN -->
-        <div class="glass-card rounded-3xl p-4 space-y-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">🔍 Weiteres Produkt im Angebot suchen</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Finde heraus, wo dein Wunschartikel im Angebot ist, und setze ihn direkt auf deine Liste:</p>
-          </div>
-          <div class="flex gap-2">
-            <input id="dealSearchQuery" type="text" placeholder="z.B. Kaffee, Butter, Cola, Katzenstreu..."
-              class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-amber-500 focus:outline-none" />
-            <button type="button" id="searchDealMarketsBtn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-bold text-xs text-white">
-              Märkte prüfen
-            </button>
-          </div>
-
-          <div id="dealLiveSearchResults" class="hidden p-3.5 rounded-2xl bg-slate-950 border border-amber-500/40 space-y-3">
-            <p id="dealSearchHeadline" class="text-xs font-bold text-white"></p>
-            <div class="grid grid-cols-3 gap-2 text-[11px] font-semibold">
-              <a id="linkKaufda" href="#" target="_blank" rel="noopener" class="p-2 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-200 text-center">🟠 kaufDA</a>
-              <a id="linkMarktguru" href="#" target="_blank" rel="noopener" class="p-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 text-center">🟢 Marktguru</a>
-              <a id="linkMeinProspekt" href="#" target="_blank" rel="noopener" class="p-2 rounded-xl bg-sky-600/20 border border-sky-500/40 text-sky-200 text-center">🔵 MeinProspekt</a>
-            </div>
-            <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-2">
-              <select id="quickDealStore" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="Lidl">Lidl</option>
-                <option value="REWE">REWE</option>
-                <option value="ALDI">ALDI</option>
-                <option value="Kaufland">Kaufland</option>
-                <option value="Penny">Penny</option>
-                <option value="Rossmann">Rossmann</option>
-                <option value="dm">dm</option>
-                <option value="Edeka">Edeka</option>
-                <option value="Netto">Netto</option>
-              </select>
-              <input id="quickDealPrice" type="number" step="0.01" placeholder="Angebot €" class="w-24 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <button type="button" id="quickAddDealToListBtn" class="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 font-bold text-xs text-white">
-                + Auf Einkaufsliste
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: VORRAT & MHD -->
-      <section id="view-fridge" class="hidden space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-3">
-          <h2 class="text-sm font-bold text-sky-400">❄️ Vorrat & MHD eintragen</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="fridgeName" type="text" placeholder="Produktname (z.B. Sahne, Hackfleisch)" class="sm:col-span-5 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-            <input id="fridgeQty" type="text" placeholder="Menge (z.B. 2x)" class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-            <input id="fridgeExpiry" type="date" class="sm:col-span-4 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <button type="button" id="addFridgeBtn" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-sm text-white">+ In den Vorrat</button>
-        </div>
-        <div class="glass-card rounded-3xl p-4">
-          <h2 class="text-sm font-bold text-white mb-3">Aktueller Vorrat (nach MHD sortiert)</h2>
-          <div id="fridgeList" class="space-y-2"></div>
-        </div>
-      </section>
-
-      <!-- EINSTELLUNGEN-ANSICHT (ÜBER ZAHNRAD OBEN RECHTS ERREICHBAR) -->
-      <section id="view-settings" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-extrabold text-white">⚙️ Einstellungen & Orte</h2>
-          <button type="button" id="closeSettingsBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-orange-400 border border-slate-700">
-            ← Zurück zur App
-          </button>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 space-y-4 border-orange-500/30">
-          <div>
-            <h3 class="text-sm font-bold text-orange-400">📍 Meine Orte & Märkte</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Adresse eingeben und den passenden Vorschlag antippen.</p>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-orange-500/40 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-orange-300">🏠 Zuhause (Dreh- & Angelpunkt)</span>
-              <span id="homeStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Nicht gesetzt</span>
-            </div>
-            <div class="flex gap-2">
-              <input id="homeAddressInput" type="text" placeholder="Straße Hausnr., PLZ Ort..."
-                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-orange-500 focus:outline-none" />
-              <button type="button" id="searchHomeBtn" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white">
-                Suchen
-              </button>
-            </div>
-            <div id="homeSuggestions" class="hidden space-y-1 pt-1"></div>
-            <p id="homeResolvedLabel" class="text-[11px] text-emerald-400 hidden"></p>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5">
-            <label class="block text-xs font-bold text-slate-200">+ Weiteren Ort oder Markt speichern</label>
-            <div class="grid grid-cols-3 gap-2">
-              <select id="newPlaceType" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="place">📌 Ort (Arbeit, Sport…)</option>
-                <option value="store">🛒 Supermarkt / Drogerie</option>
-              </select>
-              <input id="newPlaceName" type="text" placeholder="Name (z.B. Arbeit, Lidl)"
-                class="col-span-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-            </div>
-            <div class="flex gap-2">
-              <input id="newPlaceAddress" type="text" placeholder="Adresse eingeben..."
-                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <button type="button" id="addPlaceBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-                Suchen
-              </button>
-            </div>
-            <div id="placeSuggestions" class="hidden space-y-1 pt-1"></div>
-            <p id="placeSearchStatus" class="text-[11px] text-slate-400 hidden"></p>
-          </div>
-
-          <div class="space-y-2">
-            <p class="text-xs font-semibold text-slate-300">Gespeicherte Orte & Märkte:</p>
-            <div id="savedPlacesList" class="space-y-2"></div>
-          </div>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 space-y-4">
-          <h3 class="text-sm font-bold text-white">⛽ Fahrzeug & Haushalt</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-              <span class="text-xs text-slate-400">Verbrauch (L):</span>
-              <input id="fuelCons" type="number" step="0.1" value="6.5" class="w-16 bg-transparent text-right text-xs font-bold text-white focus:outline-none" />
-            </div>
-            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-              <span class="text-xs text-slate-400">Sprit (€/L):</span>
-              <input id="fuelPrice" type="number" step="0.01" value="1.75" class="w-16 bg-transparent text-right text-xs font-bold text-white focus:outline-none" />
-            </div>
-          </div>
-          <p class="text-xs text-slate-400">Angemeldet als: <span id="userEmailDisplay" class="text-white font-semibold"></span></p>
-          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-            <div><p class="text-[11px] text-slate-400">Aktiver Haushalts-Code</p><p id="activeHouseholdCode" class="text-base font-extrabold text-orange-400">—</p></div>
-            <button type="button" id="copyCodeBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-white">Kopieren</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="joinCodeInput" type="text" placeholder="Anderem Code beitreten" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm uppercase text-white" />
-            <button type="button" id="joinCodeBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-orange-400 border border-slate-700">Beitreten</button>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Haushaltsmitglieder</label>
-            <input id="setMembers" type="text" placeholder="Name 1, Name 2" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <button type="button" id="saveSettingsBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm text-white shadow-lg">
-            💾 Alle Einstellungen speichern
-          </button>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- FLOATING BOTTOM NAVIGATION (EINKAUF | ROUTE | DEALS | VORRAT) -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#090d16]/95 backdrop-blur-md border-t border-slate-800 px-3 py-2">
-      <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5 text-xs">
-        <button type="button" data-tab="shopping" class="nav-tab py-2.5 rounded-2xl text-center font-semibold tab-btn-active">🛒 Einkauf</button>
-        <button type="button" data-tab="route" class="nav-tab py-2.5 rounded-2xl text-center font-semibold text-slate-400">🧭 Route</button>
-        <button type="button" data-tab="deals" class="nav-tab py-2.5 rounded-2xl text-center font-semibold text-slate-400">🏷️ Deals</button>
-        <button type="button" data-tab="fridge" class="nav-tab py-2.5 rounded-2xl text-center font-semibold text-slate-400">❄️ Vorrat</button>
-      </div>
-    </nav>
   </div>
   <script>
     const SUPABASE_URL = 'https://qnuffntunvxjmoxxaakc.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nI9cSfgrjv2ZFnpxofAYXA_I9PJcxlL';
     let sb = null, currentUser = null, currentHousehold = null, authMode = 'login';
     let homePlace = null, savedPlaces = [], openShoppingItems = [];
-    let selectedStartId = 'home', selectedStopIds = [], activeMainTab = 'shopping';
+    let selectedStartId = 'home', selectedStopIds = [];
+
+    const FUEL_PRESETS = {
+      benzin: { consLabel: 'Verbrauch (L):', priceLabel: 'Preis (€/L):', cons: 6.5, price: 1.75, unit: 'Sprit' },
+      diesel: { consLabel: 'Verbrauch (L):', priceLabel: 'Preis (€/L):', cons: 5.5, price: 1.65, unit: 'Diesel' },
+      lpg:    { consLabel: 'Verbrauch (L):', priceLabel: 'Preis (€/L):', cons: 8.5, price: 1.05, unit: 'LPG' },
+      strom:  { consLabel: 'Verbrauch (kWh):', priceLabel: 'Preis (€/kWh):', cons: 17.5, price: 0.39, unit: 'Strom' }
+    };
+
+    function applyFuelTypeUI(type, setDefaults = false) {
+      const validType = type in FUEL_PRESETS ? type : 'benzin';
+      const cfg = FUEL_PRESETS[validType];
+      document.getElementById('fuelType').value = validType;
+      document.getElementById('obFuelType').value = validType;
+      document.getElementById('fuelConsLabel').textContent = cfg.consLabel;
+      document.getElementById('fuelPriceLabel').textContent = cfg.priceLabel;
+      document.getElementById('obFuelConsLabel').textContent = cfg.consLabel;
+      document.getElementById('obFuelPriceLabel').textContent = cfg.priceLabel;
+      if (setDefaults) {
+        document.getElementById('fuelCons').value = cfg.cons;
+        document.getElementById('fuelPrice').value = cfg.price;
+        document.getElementById('obFuelCons').value = cfg.cons;
+        document.getElementById('obFuelPrice').value = cfg.price;
+      }
+      localStorage.setItem('korbpilot_fuel_type', validType);
+    }
+
+    document.getElementById('fuelType').addEventListener('change', (e) => { applyFuelTypeUI(e.target.value, true); calculateSmartRoute(); });
+    document.getElementById('obFuelType').addEventListener('change', (e) => { applyFuelTypeUI(e.target.value, true); });
 
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
@@ -602,7 +479,6 @@
     document.getElementById('logoutBtn').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); location.reload(); });
 
     function switchTab(tab) {
-      activeMainTab = tab;
       ['shopping', 'route', 'deals', 'fridge', 'settings'].forEach(t => document.getElementById('view-' + t).classList.add('hidden'));
       document.querySelectorAll('.nav-tab').forEach(b => {
         b.classList.remove('tab-btn-active'); b.classList.add('text-slate-400');
@@ -638,7 +514,7 @@
       return (data2 || []).map(item => ({ lat: parseFloat(item.lat), lon: parseFloat(item.lon), displayName: item.display_name.split(',').slice(0, 3).join(',') }));
     }
 
-    // ONBOARDING-LOGIK FÜR NEUKUNDEN
+    // ONBOARDING-LOGIK
     document.getElementById('obSearchHomeBtn').addEventListener('click', async () => {
       const q = document.getElementById('obHomeInput').value.trim(); if (!q) return;
       const box = document.getElementById('obHomeSuggestions');
@@ -795,10 +671,12 @@
       const directKm = startObj.id !== 'home' ? await getRoadDistanceKm([startObj, homePlace]) : 0;
       const detourKm = Math.max(0, totalKm - directKm);
       const cons = parseFloat(document.getElementById('fuelCons').value) || 6.5, price = parseFloat(document.getElementById('fuelPrice').value) || 1.75;
+      const fType = document.getElementById('fuelType').value || 'benzin';
+      const unitLabel = (FUEL_PRESETS[fType] || FUEL_PRESETS.benzin).unit;
       const totalCost = (totalKm / 100) * cons * price, detourCost = (detourKm / 100) * cons * price;
 
       document.getElementById('routeTotalKm').textContent = totalKm.toFixed(1).replace('.', ',') + ' km';
-      document.getElementById('routeTotalCost').textContent = totalCost.toFixed(2).replace('.', ',') + ' € Sprit';
+      document.getElementById('routeTotalCost').textContent = totalCost.toFixed(2).replace('.', ',') + ' € ' + unitLabel;
       document.getElementById('routeDetourKm').textContent = '+' + detourKm.toFixed(1).replace('.', ',') + ' km';
       document.getElementById('routeDetourCost').textContent = '+' + detourCost.toFixed(2).replace('.', ',') + ' € Mehrkosten';
 
@@ -810,14 +688,14 @@
       const netDiff = routeSavings - detourCost, banner = document.getElementById('netSavingsBanner');
       if (routeSavings === 0) {
         banner.className = 'p-3 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 text-xs';
-        document.getElementById('netSavingsTitle').textContent = 'Sprit-Bilanz dieser Tour:';
+        document.getElementById('netSavingsTitle').textContent = `${unitLabel}-Bilanz dieser Tour:`;
         document.getElementById('netSavingsAmount').textContent = '-' + detourCost.toFixed(2).replace('.', ',') + ' €';
-        document.getElementById('netSavingsDesc').textContent = 'Trage beim Artikel einen Normalpreis ein, um die Netto-Ersparnis gegen Sprit zu sehen.';
+        document.getElementById('netSavingsDesc').textContent = 'Trage beim Artikel einen Normalpreis ein, um die Netto-Ersparnis gegen Fahrtkosten zu sehen.';
       } else if (netDiff >= 0) {
         banner.className = 'p-3 rounded-xl border border-emerald-600/60 bg-emerald-950/50 text-emerald-200 text-xs';
         document.getElementById('netSavingsTitle').textContent = '✅ Tour lohnt sich! Netto-Gewinn:';
         document.getElementById('netSavingsAmount').textContent = '+' + netDiff.toFixed(2).replace('.', ',') + ' €';
-        document.getElementById('netSavingsDesc').textContent = `${routeSavings.toFixed(2).replace('.', ',')} € Rabatt minus ${detourCost.toFixed(2).replace('.', ',')} € Extra-Sprit.`;
+        document.getElementById('netSavingsDesc').textContent = `${routeSavings.toFixed(2).replace('.', ',')} € Rabatt minus ${detourCost.toFixed(2).replace('.', ',')} € Extra-${unitLabel}.`;
       } else {
         banner.className = 'p-3 rounded-xl border border-red-600/60 bg-red-950/50 text-red-200 text-xs';
         document.getElementById('netSavingsTitle').textContent = '⚠️ Umweg teurer als Rabatt';
@@ -958,8 +836,9 @@
 
     // CLOUD-SPEICHER
     async function persistCloudState() {
+      const fType = document.getElementById('fuelType').value || 'benzin';
       await sb.from('households').update({
-        routes: { home: homePlace, places: savedPlaces },
+        routes: { home: homePlace, places: savedPlaces, fuelType: fType },
         fuel_consumption: parseFloat(document.getElementById('fuelCons').value) || 6.5,
         fuel_price: parseFloat(document.getElementById('fuelPrice').value) || 1.75
       }).eq('household_code', currentHousehold);
@@ -969,20 +848,24 @@
       const { data } = await sb.from('households').select('*').eq('household_code', currentHousehold).single();
       if (!data) return;
       document.getElementById('setMembers').value = Array.isArray(data.members) ? data.members.join(', ') : (data.members || '');
-      if (data.fuel_consumption) document.getElementById('fuelCons').value = data.fuel_consumption;
-      if (data.fuel_price) document.getElementById('fuelPrice').value = data.fuel_price;
+      let savedFuel = localStorage.getItem('korbpilot_fuel_type') || 'benzin';
       if (data.routes && !Array.isArray(data.routes) && typeof data.routes === 'object') {
         homePlace = data.routes.home || null;
         savedPlaces = Array.isArray(data.routes.places) ? data.routes.places : [];
+        if (data.routes.fuelType) savedFuel = data.routes.fuelType;
       } else { homePlace = null; savedPlaces = []; }
+      applyFuelTypeUI(savedFuel, false);
+      if (data.fuel_consumption) document.getElementById('fuelCons').value = data.fuel_consumption;
+      if (data.fuel_price) document.getElementById('fuelPrice').value = data.fuel_price;
       renderPlacesUI();
     }
 
     document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
       const members = document.getElementById('setMembers').value.split(',').map(s => s.trim()).filter(Boolean);
+      const fType = document.getElementById('fuelType').value || 'benzin';
       await sb.from('households').update({
         members,
-        routes: { home: homePlace, places: savedPlaces },
+        routes: { home: homePlace, places: savedPlaces, fuelType: fType },
         fuel_consumption: parseFloat(document.getElementById('fuelCons').value) || 6.5,
         fuel_price: parseFloat(document.getElementById('fuelPrice').value) || 1.75
       }).eq('household_code', currentHousehold);
@@ -996,6 +879,7 @@
     });
 
     (async () => {
+      applyFuelTypeUI(localStorage.getItem('korbpilot_fuel_type') || 'benzin', false);
       if (!sb) return;
       const { data } = await sb.auth.getSession();
       if (data && data.session && data.session.user) await startApp(data.session.user);
