@@ -12,7 +12,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function setupPWA() {
-      // Custom SVG Icon: Offener Einkaufskorb auf großen Autorädern
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
         <defs>
           <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -21,20 +20,15 @@
           </linearGradient>
         </defs>
         <rect width="512" height="512" rx="115" fill="url(#bg)"/>
-        <!-- Einkaufskorb-Trapez (offen nach oben) -->
         <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
-        <!-- Oberer Korb-Rand -->
         <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
-        <!-- Korb-Gitter (Längs- & Querstreben) -->
         <line x1="165" y1="185" x2="180" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
         <line x1="225" y1="185" x2="230" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
         <line x1="287" y1="185" x2="282" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
         <line x1="347" y1="185" x2="332" y2="298" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
         <line x1="120" y1="225" x2="392" y2="225" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
         <line x1="130" y1="265" x2="382" y2="265" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
-        <!-- Tragegriff links am Korb -->
         <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
-        <!-- Große Autoräder -->
         <circle cx="170" cy="355" r="56" fill="#0f172a"/>
         <circle cx="170" cy="355" r="26" fill="#e2e8f0"/>
         <circle cx="170" cy="355" r="10" fill="#0f172a"/>
@@ -221,13 +215,11 @@
             </button>
           </div>
 
-          <!-- SCHRITT 1: STARTPUNKT -->
           <div class="space-y-1.5">
             <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Startpunkt wählen</label>
             <div id="startPlaceChips" class="flex flex-wrap gap-2"></div>
           </div>
 
-          <!-- SCHRITT 2: ZWISCHENSTOPPS / MÄRKTE -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
               <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Stopps auf dem Weg nach Hause</label>
@@ -241,7 +233,6 @@
             </p>
           </div>
 
-          <!-- ERGEBNIS & WIRTSCHAFTLICHKEITS-CHECK -->
           <div id="routeResultBox" class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
             <div class="flex items-start justify-between gap-2 text-xs">
               <span class="text-slate-400 shrink-0">Optimale Reihenfolge:</span>
@@ -262,7 +253,6 @@
                 </div>
               </div>
 
-              <!-- NETTO-ERSPARNIS FAZIT -->
               <div id="netSavingsBanner" class="p-3 rounded-xl border text-xs">
                 <div class="flex items-center justify-between font-bold">
                   <span id="netSavingsTitle">Spar-Bilanz der Tour:</span>
@@ -272,7 +262,6 @@
               </div>
             </div>
 
-            <!-- SPRITPARAMETER -->
             <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
               <div class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-xl">
                 <span class="text-[11px] text-slate-400">Verbrauch (L):</span>
@@ -309,58 +298,71 @@
         </div>
       </section>
 
-      <!-- TAB 3: EIGENE WOCHEN-DEALS & PROSPEKT-SCHNELLLINKS -->
+      <!-- TAB 3: ANGEBOTS-FINDER (ZEIGT DIR, WELCHER MARKT DAS ANGEBOT HAT) -->
       <section id="view-deals" class="hidden space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-3">
+        <!-- DIREKTER MARKT- & ANGEBOTS-CHECK FÜR PRODUKTE -->
+        <div class="glass-card rounded-3xl p-4 space-y-3 border-amber-500/30">
           <div>
-            <h2 class="text-sm font-bold text-amber-400">🏷️ Eigene Wochen-Deals merken</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Speichere echte Angebote aus deinen Prospekten für den ganzen Haushalt:</p>
+            <h2 class="text-sm font-bold text-amber-400">🔍 Wo ist mein Produkt im Angebot?</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Gib ein Produkt ein (oder tippe unten auf einen Artikel deiner Liste) – KorbPilot zeigt dir sofort, welcher Markt es aktuell im Prospekt hat:</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="dealSearchQuery" type="text" placeholder="z.B. Kaffee, Butter, Cola, Katzenstreu..."
+              class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-amber-500 focus:outline-none" />
+            <button type="button" id="searchDealMarketsBtn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-bold text-xs text-white">
+              Märkte prüfen
+            </button>
+          </div>
+
+          <!-- SCHNELL-CHIPS AUS DER EINKAUFSLISTE -->
+          <div id="dealQuickChips" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- ERGEBNIS-LINKS ZU LIVE-ANGEBOTS-PORTALEN FÜR DIESES PRODUKT -->
+          <div id="dealLiveSearchResults" class="hidden p-3 rounded-2xl bg-slate-950 border border-amber-500/40 space-y-2">
+            <p id="dealSearchHeadline" class="text-xs font-bold text-white"></p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-semibold">
+              <a id="linkKaufda" href="#" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-200 text-center hover:bg-amber-600/30">
+                🟠 kaufDA Treffer prüfen
+              </a>
+              <a id="linkMarktguru" href="#" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 text-center hover:bg-emerald-600/30">
+                🟢 Marktguru Treffer
+              </a>
+              <a id="linkMeinProspekt" href="#" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-sky-600/20 border border-sky-500/40 text-sky-200 text-center hover:bg-sky-600/30">
+                🔵 MeinProspekt Treffer
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- GEFUNDENE BESTPREISE IM HAUSHALT (AUTOMATISCH NACH GÜNSTIGSTEM MARKT SORTIERT) -->
+        <div class="glass-card rounded-3xl p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-sm font-bold text-white">🏆 Gemerkte Bestpreise & Sieger-Märkte</h3>
+              <p class="text-[11px] text-slate-400">Gefundenes Angebot hier festhalten – KorbPilot markiert den günstigsten Markt:</p>
+            </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="dealTitle" type="text" placeholder="Angebot (z.B. Barilla Pasta)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <select id="dealStore" class="sm:col-span-3 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="Lidl">Lidl</option>
-              <option value="REWE">REWE</option>
-              <option value="ALDI">ALDI</option>
-              <option value="Penny">Penny</option>
-              <option value="Rossmann">Rossmann</option>
-              <option value="dm">dm</option>
-              <option value="Edeka">Edeka</option>
-            </select>
+            <input id="dealTitle" type="text" placeholder="Produkt (z.B. Jacobs Krönung)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <input id="dealStoreText" type="text" placeholder="Gefundener Markt (z.B. Lidl)" class="sm:col-span-3 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
             <input id="dealPrice" type="number" step="0.01" placeholder="Deal €" class="sm:col-span-2 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
             <input id="dealRegPrice" type="number" step="0.01" placeholder="Normal €" class="sm:col-span-2 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-emerald-300" />
           </div>
-          <button type="button" id="addDealBtn" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-bold text-xs text-white">
-            + Deal im Haushalt speichern
+          <button type="button" id="addDealBtn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-xs text-amber-300">
+            + Gefundenes Angebot festhalten
           </button>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 space-y-3">
-          <h3 class="text-sm font-bold text-white">Gespeicherte Haushalts-Deals</h3>
-          <div id="dealsList" class="space-y-2"></div>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">📰 Direkt zu den aktuellen Prospekten</h3>
-          <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
-            <a href="https://www.lidl.de/c/online-prospekt/s10007710" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center hover:border-orange-500">Lidl</a>
-            <a href="https://www.rewe.de/angebote/" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center hover:border-orange-500">REWE</a>
-            <a href="https://www.aldi-sued.de/de/angebote.html" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center hover:border-orange-500">ALDI</a>
-            <a href="https://www.penny.de/angebote" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center hover:border-orange-500">Penny</a>
-            <a href="https://www.rossmann.de/de/angebote" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center hover:border-orange-500">Rossmann</a>
-            <a href="https://www.dm.de/neu/angebote" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center hover:border-orange-500">dm</a>
-          </div>
+          <div id="dealsList" class="space-y-2 pt-1"></div>
         </div>
       </section>
 
       <!-- TAB 4: ORTE, ADRESSEN & HAUSHALT -->
       <section id="view-settings" class="hidden space-y-4">
 
-        <!-- MEINE ORTE & ADRESSEN -->
+        <!-- MEINE ORTE & ADRESSEN MIT LIVE-VORSCHLÄGEN -->
         <div class="glass-card rounded-3xl p-4 space-y-4 border-orange-500/30">
           <div>
             <h2 class="text-sm font-bold text-orange-400">📍 Meine Orte & Märkte (für Spar-Routing)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Hinterlege hier deine Adressen – KorbPilot berechnet Strecken, Reihenfolge und Sprit-Ersparnis automatisch.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Tippe deine Adresse ein und wähle den passenden Vorschlag direkt aus der Liste aus.</p>
           </div>
 
           <!-- ZUHAUSE -->
@@ -370,12 +372,13 @@
               <span id="homeStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Nicht gesetzt</span>
             </div>
             <div class="flex gap-2">
-              <input id="homeAddressInput" type="text" placeholder="Straße Hausnr., PLZ Ort (z.B. Musterstr. 1, 51371 Leverkusen)"
+              <input id="homeAddressInput" type="text" placeholder="Straße Hausnr., PLZ Ort..."
                 class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-orange-500 focus:outline-none" />
               <button type="button" id="searchHomeBtn" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white">
                 Suchen
               </button>
             </div>
+            <div id="homeSuggestions" class="hidden space-y-1 pt-1"></div>
             <p id="homeResolvedLabel" class="text-[11px] text-emerald-400 hidden"></p>
           </div>
 
@@ -387,16 +390,17 @@
                 <option value="place">📌 Ort (Arbeit, Sport…)</option>
                 <option value="store">🛒 Supermarkt / Drogerie</option>
               </select>
-              <input id="newPlaceName" type="text" placeholder="Name (z.B. Arbeit, Sport, Lidl Opladen)"
+              <input id="newPlaceName" type="text" placeholder="Name (z.B. Arbeit, Lidl Opladen)"
                 class="col-span-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
             </div>
             <div class="flex gap-2">
-              <input id="newPlaceAddress" type="text" placeholder="Adresse eingeben (z.B. Bahnhofstr. 10, Opladen)"
+              <input id="newPlaceAddress" type="text" placeholder="Adresse eingeben (z.B. Bahnhofstr. 10, 51379 Leverkusen)"
                 class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
               <button type="button" id="addPlaceBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-                Hinzufügen
+                Suchen
               </button>
             </div>
+            <div id="placeSuggestions" class="hidden space-y-1 pt-1"></div>
             <p id="placeSearchStatus" class="text-[11px] text-slate-400 hidden"></p>
           </div>
 
@@ -585,27 +589,54 @@
     document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.getElementById('goToPlacesBtn').addEventListener('click', () => switchTab('settings'));
 
-    // GEOCODING (OPENSTREETMAP)
-    async function geocodeAddress(query) {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(query)}`;
-      const res = await fetch(url, { headers: { 'Accept-Language': 'de' } });
-      const data = await res.json();
-      if (!data || !data.length) return null;
-      return {
-        lat: parseFloat(data[0].lat),
-        lon: parseFloat(data[0].lon),
-        displayName: data[0].display_name.split(',').slice(0, 3).join(',')
-      };
+    // ADRESS-SUCHE MIT MEHREREN VORSCHLÄGEN (PHOTON + NOMINATIM FALLBACK)
+    async function searchAddressCandidates(query) {
+      const q = query.trim();
+      // Falls direkte GPS-Koordinaten eingegeben wurden (z.B. "51.064, 7.001")
+      const coordMatch = q.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
+      if (coordMatch) {
+        return [{
+          lat: parseFloat(coordMatch[1]),
+          lon: parseFloat(coordMatch[2]),
+          displayName: `GPS (${coordMatch[1]}, ${coordMatch[2]})`
+        }];
+      }
+
+      try {
+        const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=5`;
+        const res = await fetch(photonUrl);
+        const data = await res.json();
+        if (data && data.features && data.features.length > 0) {
+          return data.features.map(f => {
+            const p = f.properties || {};
+            const street = [p.street || p.name, p.housenumber].filter(Boolean).join(' ');
+            const city = [p.postcode, p.city || p.town || p.village].filter(Boolean).join(' ');
+            const label = [street, city].filter(Boolean).join(', ') || p.name || q;
+            return {
+              lat: f.geometry.coordinates[1],
+              lon: f.geometry.coordinates[0],
+              displayName: label
+            };
+          });
+        }
+      } catch (_) {}
+
+      const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=de&q=${encodeURIComponent(q)}`;
+      const res2 = await fetch(nomUrl, { headers: { 'Accept-Language': 'de' } });
+      const data2 = await res2.json();
+      return (data2 || []).map(item => ({
+        lat: parseFloat(item.lat),
+        lon: parseFloat(item.lon),
+        displayName: item.display_name.split(',').slice(0, 3).join(',')
+      }));
     }
 
-    // LUFTLINIEN-HILFSFUNKTION FÜR PERMUTATIONSSORTIERUNG
     function approxDist(a, b) {
       const dLat = (a.lat - b.lat) * 111;
       const dLon = (a.lon - b.lon) * 71;
       return Math.sqrt(dLat * dLat + dLon * dLon);
     }
 
-    // BESTE REIHENFOLGE DER ZWISCHENSTOPPS ERMITTELN
     function getOptimalStopOrder(startObj, stops, endObj) {
       if (stops.length <= 1) return stops;
       const perms = [];
@@ -631,7 +662,6 @@
       return best;
     }
 
-    // ECHTE STRASSENENTFERNUNG (OSRM)
     async function getRoadDistanceKm(waypoints) {
       if (waypoints.length < 2) return 0;
       const coords = waypoints.map(p => `${p.lon},${p.lat}`).join(';');
@@ -644,36 +674,81 @@
       return 0;
     }
 
-    // ZUHAUSE SPEICHERN
+    // ZUHAUSE SUCHEN & AUSWÄHLEN
     document.getElementById('searchHomeBtn').addEventListener('click', async () => {
       const q = document.getElementById('homeAddressInput').value.trim();
       if (!q) return;
       const btn = document.getElementById('searchHomeBtn');
+      const box = document.getElementById('homeSuggestions');
       btn.textContent = '…';
-      const geo = await geocodeAddress(q);
+      const candidates = await searchAddressCandidates(q);
       btn.textContent = 'Suchen';
-      if (!geo) return alert('Adresse leider nicht gefunden. Bitte Straße, Hausnummer und Ort angeben.');
-      homePlace = { id: 'home', type: 'home', name: 'Zuhause', address: geo.displayName, lat: geo.lat, lon: geo.lon };
-      renderPlacesUI();
-      await persistCloudState();
+
+      if (!candidates.length) {
+        box.innerHTML = '<p class="text-[11px] text-amber-300">Kein Treffer – bitte Straße und Ort ohne Abkürzung eingeben.</p>';
+        box.classList.remove('hidden');
+        return;
+      }
+      if (candidates.length === 1) {
+        applyHomeCandidate(candidates[0]);
+        return;
+      }
+      box.innerHTML = candidates.map((c, idx) => `
+        <button type="button" data-idx="${idx}" class="home-cand-btn w-full text-left px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200">
+          📍 ${esc(c.displayName)}
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+      box.querySelectorAll('.home-cand-btn').forEach(b => {
+        b.addEventListener('click', () => applyHomeCandidate(candidates[Number(b.dataset.idx)]));
+      });
     });
 
-    // WEITEREN ORT / MARKT HINZUFÜGEN
+    async function applyHomeCandidate(geo) {
+      homePlace = { id: 'home', type: 'home', name: 'Zuhause', address: geo.displayName, lat: geo.lat, lon: geo.lon };
+      document.getElementById('homeAddressInput').value = geo.displayName;
+      document.getElementById('homeSuggestions').classList.add('hidden');
+      renderPlacesUI();
+      await persistCloudState();
+    }
+
+    // WEITEREN ORT / MARKT SUCHEN & AUSWÄHLEN
     document.getElementById('addPlaceBtn').addEventListener('click', async () => {
       const type = document.getElementById('newPlaceType').value;
       const name = document.getElementById('newPlaceName').value.trim();
       const addr = document.getElementById('newPlaceAddress').value.trim();
       const status = document.getElementById('placeSearchStatus');
+      const sugBox = document.getElementById('placeSuggestions');
       if (!name || !addr) return alert('Bitte Name und Adresse eingeben.');
 
-      status.textContent = 'Suche Adresse auf der Karte…';
+      status.textContent = 'Suche passende Adressen…';
       status.classList.remove('hidden');
-      const geo = await geocodeAddress(addr);
-      if (!geo) {
-        status.textContent = 'Adresse nicht gefunden – bitte PLZ oder Ort ergänzen.';
+      sugBox.classList.add('hidden');
+
+      const candidates = await searchAddressCandidates(addr);
+      if (!candidates.length) {
+        status.textContent = 'Keine Adresse gefunden – bitte Straße & PLZ/Ort prüfen (oder GPS-Koordinaten aus Maps einfügen).';
         return;
       }
 
+      if (candidates.length === 1) {
+        await saveNewPlaceCandidate(type, name, candidates[0]);
+        return;
+      }
+
+      status.textContent = 'Bitte den passenden Treffer antippen:';
+      sugBox.innerHTML = candidates.map((c, idx) => `
+        <button type="button" data-idx="${idx}" class="place-cand-btn w-full text-left px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200">
+          📍 ${esc(c.displayName)}
+        </button>
+      `).join('');
+      sugBox.classList.remove('hidden');
+      sugBox.querySelectorAll('.place-cand-btn').forEach(b => {
+        b.addEventListener('click', () => saveNewPlaceCandidate(type, name, candidates[Number(b.dataset.idx)]));
+      });
+    });
+
+    async function saveNewPlaceCandidate(type, name, geo) {
       savedPlaces.push({
         id: 'p_' + Date.now(),
         type,
@@ -682,13 +757,15 @@
         lat: geo.lat,
         lon: geo.lon
       });
-
       document.getElementById('newPlaceName').value = '';
       document.getElementById('newPlaceAddress').value = '';
+      document.getElementById('placeSuggestions').classList.add('hidden');
+      const status = document.getElementById('placeSearchStatus');
       status.textContent = `✓ „${name}“ gespeichert (${geo.displayName})`;
+      status.classList.remove('hidden');
       renderPlacesUI();
       await persistCloudState();
-    });
+    }
 
     window.deleteSavedPlace = async (id) => {
       savedPlaces = savedPlaces.filter(p => p.id !== id);
@@ -698,7 +775,6 @@
       await persistCloudState();
     };
 
-    // MÄRKTE AUS EINKAUFSLISTE AUTOMATISCH AUSWÄHLEN
     document.getElementById('autoSelectFromListBtn').addEventListener('click', () => {
       const neededStores = [...new Set(openShoppingItems.map(i => (i.store || '').toLowerCase()))];
       const matchedIds = savedPlaces
@@ -886,6 +962,7 @@
       const { data } = await sb.from('shopping_items').select('*').eq('household_code', currentHousehold).order('created_at', { ascending: false });
       const el = document.getElementById('shoppingList');
       openShoppingItems = (data || []).filter(i => !i.checked);
+      renderDealQuickChips();
 
       if (!data || !data.length) {
         el.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Deine Einkaufsliste ist noch leer.</p>';
@@ -1012,24 +1089,58 @@
     });
     window.delFridge = async (id) => { await sb.from('fridge_items').delete().eq('id', id); loadFridge(); };
 
-    // EIGENE HAUSHALTS-DEALS
+    // ANGEBOTS-FINDER & BESTPREIS-VERGLEICH
+    function renderDealQuickChips() {
+      const box = document.getElementById('dealQuickChips');
+      if (!box) return;
+      if (!openShoppingItems.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = openShoppingItems.slice(0, 6).map(i => {
+        const safe = String(i.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<button type="button" onclick="runDealMarketLookup('${safe}')"
+          class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-amber-300 hover:border-amber-500">
+          🔍 ${esc(i.name)}
+        </button>`;
+      }).join('');
+    }
+
+    window.runDealMarketLookup = (query) => {
+      const q = (query || document.getElementById('dealSearchQuery').value).trim();
+      if (!q) return;
+      document.getElementById('dealSearchQuery').value = q;
+      document.getElementById('dealTitle').value = q;
+      document.getElementById('dealSearchHeadline').textContent = `Aktuelle Markt-Treffer für „${q}“ prüfen:`;
+      document.getElementById('linkKaufda').href = `https://www.kaufda.de/Angebote/${encodeURIComponent(q)}`;
+      document.getElementById('linkMarktguru').href = `https://www.marktguru.de/search/${encodeURIComponent(q)}`;
+      document.getElementById('linkMeinProspekt').href = `https://www.meinprospekt.de/suche?q=${encodeURIComponent(q)}`;
+      document.getElementById('dealLiveSearchResults').classList.remove('hidden');
+    };
+
+    document.getElementById('searchDealMarketsBtn').addEventListener('click', () => runDealMarketLookup());
+
     function renderDeals() {
       const el = document.getElementById('dealsList');
       if (!householdDeals.length) {
-        el.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Noch keine eigenen Deals gespeichert. Trage oben ein Angebot aus deinem Prospekt ein!</p>';
+        el.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Noch keine gefundenen Angebote festgehalten. Prüfe oben ein Produkt und halte den besten Markt hier fest!</p>';
         return;
       }
-      el.innerHTML = householdDeals.map(d => {
+
+      // Nach günstigstem Preis sortieren, damit der Sieger-Markt ganz oben steht
+      const sorted = [...householdDeals].sort((a, b) => (Number(a.price) || 9999) - (Number(b.price) || 9999));
+
+      el.innerHTML = sorted.map((d, idx) => {
         const p = Number(d.price || 0);
         const reg = Number(d.regPrice || 0);
         const save = (reg > p && p > 0) ? (reg - p) : 0;
         const safeTitle = String(d.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const safeStore = String(d.store || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        return `<div class="flex justify-between items-center p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
+        return `<div class="flex justify-between items-center p-3 rounded-2xl bg-slate-950/90 border ${idx === 0 && p > 0 ? 'border-emerald-500/50' : 'border-slate-800'}">
           <div>
-            <div class="flex items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded bg-orange-600/20 text-orange-400 text-[10px] font-bold">${esc(d.store)}</span>
-              ${save > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Sparst ${save.toFixed(2).replace('.', ',')} €</span>` : ''}
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">📍 Im Angebot bei: ${esc(d.store || 'Unbekannt')}</span>
+              ${save > 0 ? `<span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[10px] font-bold">-${save.toFixed(2).replace('.', ',')} €</span>` : ''}
             </div>
             <p class="text-sm font-bold mt-1 text-white">${esc(d.title)}</p>
             <p class="text-xs text-emerald-400 font-extrabold">${p.toFixed(2).replace('.', ',')} € ${reg > p ? `<span class="text-slate-500 line-through font-normal ml-1">${reg.toFixed(2).replace('.', ',')} €</span>` : ''}</p>
@@ -1044,12 +1155,13 @@
 
     document.getElementById('addDealBtn').addEventListener('click', async () => {
       const title = document.getElementById('dealTitle').value.trim();
-      const store = document.getElementById('dealStore').value;
+      const store = document.getElementById('dealStoreText').value.trim() || 'Lidl';
       const price = parseFloat(document.getElementById('dealPrice').value) || 0;
       const regPrice = parseFloat(document.getElementById('dealRegPrice').value) || 0;
       if (!title) return;
       householdDeals.unshift({ id: 'd_' + Date.now(), title, store, price, regPrice });
       document.getElementById('dealTitle').value = '';
+      document.getElementById('dealStoreText').value = '';
       document.getElementById('dealPrice').value = '';
       document.getElementById('dealRegPrice').value = '';
       renderDeals();
