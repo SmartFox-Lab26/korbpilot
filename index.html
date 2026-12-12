@@ -234,29 +234,16 @@
 
     <main class="max-w-2xl mx-auto p-4 space-y-5">
 
-      <!-- TAB 1: REINE EINKAUFSLISTE -->
+      <!-- TAB 1: SCHLANKE EINKAUFSLISTE OHNE MARKT-ZWANG -->
       <section id="view-shopping" class="space-y-4">
         <div class="glass-card rounded-3xl p-4 space-y-3 shadow-lg">
           <div class="flex justify-between items-center">
             <h2 class="text-sm font-bold text-orange-400">🛒 Artikel auf die Liste</h2>
-            <span class="text-[11px] text-slate-400">Normalpreis optional für Spar-Check</span>
+            <span class="text-[11px] text-slate-400">Markt & Angebote prüfst du unter 🏷️ Deals</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="itemName" type="text" placeholder="Artikel (z.B. Kaffee, Pizza, Streu...)" class="sm:col-span-5 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
-            <select id="itemStore" class="sm:col-span-3 px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none">
-              <option value="Lidl">Lidl</option>
-              <option value="REWE">REWE</option>
-              <option value="ALDI">ALDI</option>
-              <option value="Kaufland">Kaufland</option>
-              <option value="Penny">Penny</option>
-              <option value="Rossmann">Rossmann</option>
-              <option value="dm">dm</option>
-              <option value="Edeka">Edeka</option>
-              <option value="Netto">Netto</option>
-              <option value="Sonstiges">Sonstiges</option>
-            </select>
-            <input id="itemPrice" type="number" step="0.01" placeholder="Preis €" class="sm:col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
-            <input id="itemRegularPrice" type="number" step="0.01" placeholder="Normal €" class="sm:col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-emerald-300 placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+          <div class="grid grid-cols-12 gap-2">
+            <input id="itemName" type="text" placeholder="Artikel (z.B. Milch, Kaffee, Streu...)" class="col-span-8 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
+            <input id="itemQty" type="text" placeholder="Menge (opt.)" class="col-span-4 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
           </div>
           <button type="button" id="addShoppingBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 font-bold text-sm text-white shadow-md">
             + Hinzufügen
@@ -272,7 +259,7 @@
         </div>
       </section>
 
-      <!-- TAB 2: EIGENE SEITE FÜR DEN INTELLIGENTEN SPAR-ROUTENPLANER -->
+      <!-- TAB 2: INTELLIGENTER SPAR-ROUTENPLANER -->
       <section id="view-route" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-4 space-y-4 shadow-lg border-emerald-500/30">
           <div class="flex justify-between items-start">
@@ -340,20 +327,20 @@
         </div>
       </section>
 
-      <!-- TAB 3: ANGEBOTS-ALARM -->
+      <!-- TAB 3: ANGEBOTS-ALARM & MARKT-ZUWEISUNG -->
       <section id="view-deals" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-4 space-y-3 border-amber-500/30">
           <div>
             <h2 class="text-sm font-bold text-amber-400">🔔 Angebots-Alarm für deine Einkaufsliste</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Prüfe mit einem Tipp, welcher Markt deine geplanten Artikel gerade im Angebot hat:</p>
+            <p class="text-xs text-slate-400 mt-0.5">Prüfe prospektübergreifend, wo dein Artikel im Angebot ist, und weise ihm direkt den besten Markt & Preis zu:</p>
           </div>
-          <div id="dealListAlerts" class="space-y-2.5"></div>
+          <div id="dealListAlerts" class="space-y-3"></div>
         </div>
 
         <div class="glass-card rounded-3xl p-4 space-y-3">
           <div>
             <h3 class="text-sm font-bold text-white">🔍 Weiteres Produkt im Angebot suchen</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Finde heraus, wo dein Wunschartikel im Angebot ist, und setze ihn direkt auf deine Liste:</p>
+            <p class="text-xs text-slate-400 mt-0.5">Suche nach einem weiteren Produkt und setze es direkt mit Markt & Angebotspreis auf deine Liste:</p>
           </div>
           <div class="flex gap-2">
             <input id="dealSearchQuery" type="text" placeholder="z.B. Kaffee, Butter, Cola, Katzenstreu..."
@@ -370,8 +357,8 @@
               <a id="linkMarktguru" href="#" target="_blank" rel="noopener" class="p-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 text-center">🟢 Marktguru</a>
               <a id="linkMeinProspekt" href="#" target="_blank" rel="noopener" class="p-2 rounded-xl bg-sky-600/20 border border-sky-500/40 text-sky-200 text-center">🔵 MeinProspekt</a>
             </div>
-            <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-2">
-              <select id="quickDealStore" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+            <div class="pt-2 border-t border-slate-800 grid grid-cols-12 gap-2">
+              <select id="quickDealStore" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
                 <option value="Lidl">Lidl</option>
                 <option value="REWE">REWE</option>
                 <option value="ALDI">ALDI</option>
@@ -382,9 +369,10 @@
                 <option value="Edeka">Edeka</option>
                 <option value="Netto">Netto</option>
               </select>
-              <input id="quickDealPrice" type="number" step="0.01" placeholder="Angebot €" class="w-24 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <button type="button" id="quickAddDealToListBtn" class="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 font-bold text-xs text-white">
-                + Auf Einkaufsliste
+              <input id="quickDealPrice" type="number" step="0.01" placeholder="Angebot €" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <input id="quickDealRegPrice" type="number" step="0.01" placeholder="Normal €" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-emerald-300" />
+              <button type="button" id="quickAddDealToListBtn" class="col-span-12 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 font-bold text-xs text-white">
+                + Mit Markt & Preis auf Einkaufsliste
               </button>
             </div>
           </div>
@@ -408,7 +396,7 @@
         </div>
       </section>
 
-      <!-- EINSTELLUNGEN-ANSICHT (INKLUSIVE BENZIN / DIESEL / LPG / STROM) -->
+      <!-- EINSTELLUNGEN-ANSICHT -->
       <section id="view-settings" class="hidden space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-extrabold text-white">⚙️ Einstellungen & Orte</h2>
@@ -765,9 +753,9 @@
     };
 
     document.getElementById('autoSelectFromListBtn').addEventListener('click', () => {
-      const needed = [...new Set(openShoppingItems.map(i => (i.store || '').toLowerCase()))];
-      const matched = savedPlaces.filter(p => p.id !== selectedStartId && needed.some(s => s && (p.name.toLowerCase().includes(s) || s.includes(p.name.toLowerCase())))).map(p => p.id);
-      if (!matched.length) return alert('Keiner der Märkte von deiner Einkaufsliste ist bisher unter Einstellungen gespeichert.');
+      const needed = [...new Set(openShoppingItems.map(i => (i.store || '').toLowerCase()).filter(s => s && s !== 'offen'))];
+      const matched = savedPlaces.filter(p => p.id !== selectedStartId && needed.some(s => p.name.toLowerCase().includes(s) || s.includes(p.name.toLowerCase()))).map(p => p.id);
+      if (!matched.length) return alert('Für deine Artikel ist noch kein Markt zugewiesen (unter 🏷️ Deals prüfen) oder der Markt ist noch nicht gespeichert.');
       selectedStopIds = matched; renderPlacesUI();
     });
 
@@ -847,14 +835,15 @@
       let routeSavings = 0;
       for (const item of openShoppingItems) {
         const reg = parseFloat(item.regular_price || 0), cur = parseFloat(item.price || 0);
-        if (reg > cur && cur > 0 && ordered.some(st => st.name.toLowerCase().includes((item.store || '').toLowerCase()))) routeSavings += (reg - cur);
+        const stName = (item.store || '').toLowerCase();
+        if (reg > cur && cur > 0 && stName && stName !== 'offen' && ordered.some(st => st.name.toLowerCase().includes(stName))) routeSavings += (reg - cur);
       }
       const netDiff = routeSavings - detourCost, banner = document.getElementById('netSavingsBanner');
       if (routeSavings === 0) {
         banner.className = 'p-3 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 text-xs';
         document.getElementById('netSavingsTitle').textContent = `${unitLabel}-Bilanz dieser Tour:`;
         document.getElementById('netSavingsAmount').textContent = '-' + detourCost.toFixed(2).replace('.', ',') + ' €';
-        document.getElementById('netSavingsDesc').textContent = 'Trage beim Artikel einen Normalpreis ein, um die Netto-Ersparnis gegen Fahrtkosten zu sehen.';
+        document.getElementById('netSavingsDesc').textContent = 'Hinterlege unter 🏷️ Deals einen Angebots- & Normalpreis, um die Netto-Ersparnis gegen Fahrtkosten zu sehen.';
       } else if (netDiff >= 0) {
         banner.className = 'p-3 rounded-xl border border-emerald-600/60 bg-emerald-950/50 text-emerald-200 text-xs';
         document.getElementById('netSavingsTitle').textContent = '✅ Tour lohnt sich! Netto-Gewinn:';
@@ -889,14 +878,18 @@
       el.innerHTML = data.map(i => {
         const p = parseFloat(i.price || 0), reg = parseFloat(i.regular_price || 0);
         const save = (reg > p && p > 0) ? (reg - p) : 0;
+        const hasStore = i.store && i.store !== 'Offen' && i.store !== 'Sonstiges';
+        const qtyBadge = (i.quantity && i.quantity !== '1x') ? `<span class="text-xs text-slate-400 font-normal">(${esc(i.quantity)})</span>` : '';
         if (!i.checked) { sum += p; savedSum += save; }
         return `<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/90 border border-slate-800 ${i.checked ? 'opacity-50' : ''}">
           <div onclick="toggleItem('${i.id}', ${!i.checked})" class="flex items-center gap-3 flex-1 cursor-pointer">
             <input type="checkbox" ${i.checked ? 'checked' : ''} class="w-4 h-4 accent-orange-500 rounded" />
             <div>
-              <p class="text-sm font-semibold ${i.checked ? 'line-through text-slate-400' : 'text-white'}">${esc(i.name)}</p>
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] text-orange-400 font-medium">${esc(i.store)}</span>
+              <p class="text-sm font-semibold ${i.checked ? 'line-through text-slate-400' : 'text-white'}">${esc(i.name)} ${qtyBadge}</p>
+              <div class="flex items-center gap-2 mt-0.5">
+                ${hasStore
+                  ? `<span class="text-[11px] text-emerald-400 font-semibold">🛒 ${esc(i.store)}</span>`
+                  : `<span class="text-[11px] text-amber-400/90">🔍 Markt offen (unter Deals prüfen)</span>`}
                 ${save > 0 ? `<span class="text-[10px] px-1.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">-${save.toFixed(2).replace('.', ',')} €</span>` : ''}
               </div>
             </div>
@@ -919,18 +912,36 @@
         box.innerHTML = '<p class="text-xs text-slate-500 py-2">Sobald Artikel auf deiner Einkaufsliste stehen, erscheint hier automatisch dein Angebots-Alarm.</p>';
         return;
       }
-      box.innerHTML = openShoppingItems.map(i => `
-        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-bold text-white">🔔 ${esc(i.name)} <span class="text-[11px] font-normal text-slate-400">(aktuell geplant: ${esc(i.store)})</span></p>
-            <p class="text-[11px] text-amber-300 mt-0.5">Jetzt prüfen, welcher Markt diese Woche den besten Angebotspreis hat:</p>
+      const stores = ['Offen', 'Lidl', 'REWE', 'ALDI', 'Kaufland', 'Penny', 'Rossmann', 'dm', 'Edeka', 'Netto'];
+      box.innerHTML = openShoppingItems.map(i => {
+        const curStore = i.store || 'Offen';
+        const opts = stores.map(st => `<option value="${st}" ${curStore === st ? 'selected' : ''}>${st === 'Offen' ? 'Markt wählen…' : st}</option>`).join('');
+        return `
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-white">🔔 ${esc(i.name)} ${curStore !== 'Offen' ? `<span class="text-emerald-400">(${esc(curStore)})</span>` : '<span class="text-amber-400">(Markt offen)</span>'}</p>
+            <div class="flex gap-1.5 shrink-0">
+              <a href="https://www.kaufda.de/Angebote/${encodeURIComponent(i.name)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-amber-600/25 border border-amber-500/40 text-amber-200 text-[11px] font-bold">kaufDA</a>
+              <a href="https://www.marktguru.de/search/${encodeURIComponent(i.name)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold">Marktguru</a>
+            </div>
           </div>
-          <div class="flex gap-1.5 shrink-0">
-            <a href="https://www.kaufda.de/Angebote/${encodeURIComponent(i.name)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-amber-600/25 border border-amber-500/40 text-amber-200 text-[11px] font-bold">kaufDA</a>
-            <a href="https://www.marktguru.de/search/${encodeURIComponent(i.name)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold">Marktguru</a>
+          <div class="grid grid-cols-12 gap-1.5 items-center pt-1 border-t border-slate-800/80">
+            <select id="dealStore_${i.id}" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white">${opts}</select>
+            <input id="dealPrice_${i.id}" type="number" step="0.01" value="${i.price > 0 ? i.price : ''}" placeholder="Angebot €" class="col-span-3 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
+            <input id="dealReg_${i.id}" type="number" step="0.01" value="${i.regular_price > 0 ? i.regular_price : ''}" placeholder="Normal €" class="col-span-3 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-emerald-300" />
+            <button type="button" onclick="saveDealAssignment('${i.id}')" class="col-span-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white">OK</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
+
+    window.saveDealAssignment = async (id) => {
+      const store = document.getElementById('dealStore_' + id).value;
+      const price = parseFloat(document.getElementById('dealPrice_' + id).value) || 0;
+      const regular_price = parseFloat(document.getElementById('dealReg_' + id).value) || 0;
+      await sb.from('shopping_items').update({ store, price, regular_price }).eq('id', id);
+      loadShopping();
+    };
 
     document.getElementById('searchDealMarketsBtn').addEventListener('click', () => {
       const q = document.getElementById('dealSearchQuery').value.trim(); if (!q) return;
@@ -943,23 +954,29 @@
 
     document.getElementById('quickAddDealToListBtn').addEventListener('click', async () => {
       const q = document.getElementById('dealSearchQuery').value.trim(); if (!q) return;
-      await addItem(q, document.getElementById('quickDealStore').value, parseFloat(document.getElementById('quickDealPrice').value) || 0, 0);
+      await addItem(q, document.getElementById('quickDealStore').value, parseFloat(document.getElementById('quickDealPrice').value) || 0, parseFloat(document.getElementById('quickDealRegPrice').value) || 0, '1x');
       document.getElementById('dealSearchQuery').value = '';
       document.getElementById('quickDealPrice').value = '';
+      document.getElementById('quickDealRegPrice').value = '';
       document.getElementById('dealLiveSearchResults').classList.add('hidden');
       alert(`„${q}“ wurde zur Einkaufsliste hinzugefügt!`);
     });
 
     document.getElementById('addShoppingBtn').addEventListener('click', () => addItem());
-    async function addItem(n, s, p, regP) {
+    async function addItem(n, s, p, regP, q) {
       const name = n || document.getElementById('itemName').value.trim(); if (!name) return;
-      const priceVal = p !== undefined ? p : (parseFloat(document.getElementById('itemPrice').value) || 0);
-      const regVal = regP !== undefined ? regP : (parseFloat(document.getElementById('itemRegularPrice').value) || 0);
-      const payload = { household_code: currentHousehold, name, store: s || document.getElementById('itemStore').value, price: priceVal, checked: false };
-      if (regVal > 0) payload.regular_price = regVal;
-      const { error } = await sb.from('shopping_items').insert(payload);
-      if (error && payload.regular_price !== undefined) { delete payload.regular_price; await sb.from('shopping_items').insert(payload); }
-      if (!n) { document.getElementById('itemName').value = ''; document.getElementById('itemPrice').value = ''; document.getElementById('itemRegularPrice').value = ''; }
+      const qty = q || document.getElementById('itemQty').value.trim() || '1x';
+      const payload = {
+        household_code: currentHousehold,
+        name,
+        quantity: qty,
+        store: s || 'Offen',
+        price: p || 0,
+        regular_price: regP || 0,
+        checked: false
+      };
+      await sb.from('shopping_items').insert(payload);
+      if (!n) { document.getElementById('itemName').value = ''; document.getElementById('itemQty').value = ''; }
       loadShopping();
     }
     window.toggleItem = async (id, checked) => { await sb.from('shopping_items').update({ checked }).eq('id', id); loadShopping(); };
@@ -982,7 +999,7 @@
         return `<div class="flex justify-between items-center p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
           <div><p class="text-sm font-semibold">${esc(i.name)} <span class="text-xs text-slate-400 font-normal">${esc(i.quantity)}</span></p><div class="mt-1">${badge}</div></div>
           <div class="flex gap-2">
-            <button type="button" onclick="addItem('${safe}','Lidl',0,0)" class="px-2.5 py-1 rounded-xl bg-orange-600/20 text-orange-300 text-[11px] font-semibold">+ Liste</button>
+            <button type="button" onclick="addItem('${safe}','Offen',0,0,'1x')" class="px-2.5 py-1 rounded-xl bg-orange-600/20 text-orange-300 text-[11px] font-semibold">+ Liste</button>
             <button type="button" onclick="delFridge('${i.id}')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 text-[11px]">Leer</button>
           </div>
         </div>`;
