@@ -1,0 +1,111 @@
+name: KorbPilot Auto-Deals Updater
+
+on:
+  schedule:
+    # Läuft automatisch jeden Montag und Donnerstag um 05:30 Uhr UTC
+    - cron: '30 5 * * 1,4'
+  workflow_dispatch: # Ermöglicht jederzeit manuellen Start per Knopfdruck
+
+jobs:
+  fetch-local-deals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch dynamic household locations & local deals
+        env:
+          SUPABASE_URL: https://qnuffntunvxjmoxxaakc.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          node -e '
+          const SUPABASE_URL = process.env.SUPABASE_URL;
+          const KEY = process.env.SUPABASE_SERVICE_KEY;
+          const headers = {
+            "apikey": KEY,
+            "Authorization": "Bearer " + KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          };
+
+          async function run() {
+            // 1. Alle aktiven Haushalte und deren gespeicherte Standorte laden
+            const hhRes = await fetch(`${SUPABASE_URL}/rest/v1/households?select=household_code,routes`, { headers });
+            const households = await hhRes.json();
+
+            const locations = new Map();
+            for (const hh of (households || [])) {
+              const home = hh.routes && hh.routes.home;
+              if (home && home.lat && home.lon) {
+                const zipMatch = (home.address || "").match(/\b(\d{5})\b/);
+                const zip = zipMatch ? zipMatch[1] : "";
+                const prefix = zip ? zip.slice(0, 2) : `${home.lat.toFixed(1)}_${home.lon.toFixed(1)}`;
+                if (!locations.has(prefix)) {
+                  locations.set(prefix, { lat: home.lat, lon: home.lon, zip, prefix });
+                }
+              }
+            }
+
+            if (locations.size === 0) {
+              console.log("Noch keine Haushalte mit Zuhause-Adresse gefunden.");
+              return;
+            }
+
+            // 2. Abgelaufene Deals aus Datenbank entfernen
+            const today = new Date().toISOString().slice(0, 10);
+            await fetch(`${SUPABASE_URL}/rest/v1/deals?valid_until=lt.${today}`, { method: "DELETE", headers });
+
+            const allDeals = [];
+            const validUntil = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
+
+            // 3. Für jede aktive Haushalts-Region aktuelle Angebote abrufen
+            for (const loc of locations.values()) {
+              console.log(`Suche Angebote für Region ${loc.prefix} (${loc.lat}, ${loc.lon})...`);
+              try {
+                const url = `https://www.marktguru.de/api/v1/offers?as=web&limit=100&offset=0&zipCode=${encodeURIComponent(loc.zip || "51373")}`;
+                const res = await fetch(url, {
+                  headers: {
+                    "User-Agent": "Mozilla/5.0 (compatible; KorbPilotBot/1.0)",
+                    "Accept": "application/json",
+                    "x-clientkey": "web"
+                  }
+                });
+                if (res.ok) {
+                  const json = await res.json();
+                  const results = json.results || json.offers || [];
+                  for (const item of results) {
+                    const storeName = (item.advertiser && item.advertiser.name) || item.retailerName || "";
+                    const title = (item.product && item.product.name) || item.title || item.description || "";
+                    const price = parseFloat(item.price) || 0;
+                    const oldPrice = parseFloat(item.oldPrice || item.referencePrice) || 0;
+                    if (storeName && title && price > 0) {
+                      allDeals.push({
+                        store: storeName,
+                        title: title.slice(0, 120),
+                        price,
+                        old_price: oldPrice > price ? oldPrice : 0,
+                        zip_prefix: loc.prefix,
+                        valid_until: item.validityDates && item.validityDates.to ? item.validityDates.to.slice(0, 10) : validUntil
+                      });
+                    }
+                  }
+                }
+              } catch (err) {
+                console.error("Abruf-Hinweis:", err.message);
+              }
+            }
+
+            // 4. Alte Einträge der aktualisierten Regionen ersetzen und echte Deals speichern
+            if (allDeals.length > 0) {
+              for (const loc of locations.values()) {
+                await fetch(`${SUPABASE_URL}/rest/v1/deals?zip_prefix=eq.${encodeURIComponent(loc.prefix)}`, { method: "DELETE", headers });
+              }
+              await fetch(`${SUPABASE_URL}/rest/v1/deals`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(allDeals)
+              });
+              console.log(`${allDeals.length} echte Angebote erfolgreich gespeichert.`);
+            } else {
+              console.log("Keine neuen API-Treffer in diesem Durchlauf.");
+            }
+          }
+          run();
+          '
