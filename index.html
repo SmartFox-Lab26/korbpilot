@@ -505,335 +505,212 @@
       </div>
     </nav>
   </div>
-  <!-- HAUPT-APP -->
-  <div id="mainApp" class="hidden">
-    <!-- TOP HEADER MIT EINSTELLUNGEN-ZAHNRAD -->
-    <header class="sticky top-0 z-30 bg-[#090d16]/95 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
-      <div class="max-w-2xl mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-md">
-            <svg class="w-8 h-8" viewBox="0 0 512 512">
-              <polygon points="95,165 417,165 377,315 135,315" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
-              <rect x="82" y="148" width="348" height="24" rx="12" fill="#fff7ed"/>
-              <line x1="175" y1="188" x2="188" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
-              <line x1="256" y1="188" x2="256" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
-              <line x1="337" y1="188" x2="324" y2="295" stroke="#ea580c" stroke-width="14" stroke-linecap="round"/>
-              <line x1="125" y1="240" x2="387" y2="240" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
-              <path d="M110 155 L75 110" stroke="#fff7ed" stroke-width="18" stroke-linecap="round"/>
-              <circle cx="170" cy="355" r="56" fill="#0f172a"/><circle cx="170" cy="355" r="25" fill="#e2e8f0"/>
-              <circle cx="342" cy="355" r="56" fill="#0f172a"/><circle cx="342" cy="355" r="25" fill="#e2e8f0"/>
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="font-extrabold text-base tracking-tight text-white">KorbPilot</h1>
-              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Live-Sync</span>
-            </div>
-            <p id="headerSubtitle" class="text-[11px] text-slate-400">Lädt Haushalt…</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="openSettingsBtn" title="Einstellungen, Orte & Märkte" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
-            ⚙️ Einstellungen
-          </button>
-          <button type="button" id="logoutBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs font-medium border border-slate-800">
-            Logout
-          </button>
-        </div>
-      </div>
-    </header>
+  <script>
+    const SUPABASE_URL = 'https://qnuffntunvxjmoxxaakc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_nI9cSfgrjv2ZFnpxofAYXA_I9PJcxlL';
+    let sb = null, currentUser = null, currentHousehold = null, authMode = 'login';
+    let homePlace = null, savedPlaces = [], openShoppingItems = [], availableDeals = [];
+    let selectedStartId = 'home', selectedStopIds = [];
 
-    <!-- DASHBOARD KENNZAHLEN -->
-    <div class="max-w-2xl mx-auto px-4 pt-4">
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="glass-card rounded-2xl p-3 text-center">
-          <p class="text-[10px] uppercase tracking-wider text-slate-400">Einkaufswert</p>
-          <p id="statOpenSum" class="text-base sm:text-lg font-extrabold text-white mt-0.5">0,00 €</p>
-        </div>
-        <div class="glass-card rounded-2xl p-3 text-center">
-          <p class="text-[10px] uppercase tracking-wider text-slate-400">Deal-Ersparnis</p>
-          <p id="statSavedSum" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">0,00 €</p>
-        </div>
-        <div class="glass-card rounded-2xl p-3 text-center">
-          <p class="text-[10px] uppercase tracking-wider text-slate-400">MHD Bald</p>
-          <p id="statExpiring" class="text-base sm:text-lg font-extrabold text-sky-400 mt-0.5">0</p>
-        </div>
-      </div>
-    </div>
+    const FUEL_PRESETS = {
+      benzin: { consLabel: 'Verbrauch (L):', priceLabel: 'Preis (€/L):', cons: 6.5, price: 1.75, unit: 'Sprit' },
+      diesel: { consLabel: 'Verbrauch (L):', priceLabel: 'Preis (€/L):', cons: 5.5, price: 1.65, unit: 'Diesel' },
+      lpg:    { consLabel: 'Verbrauch (L):', priceLabel: 'Preis (€/L):', cons: 8.5, price: 1.05, unit: 'LPG' },
+      strom:  { consLabel: 'Verbrauch (kWh):', priceLabel: 'Preis (€/kWh):', cons: 17.5, price: 0.39, unit: 'Strom' }
+    };
 
-    <main class="max-w-2xl mx-auto p-4 space-y-5">
+    function applyFuelTypeUI(type, setDefaults = false) {
+      const validType = type in FUEL_PRESETS ? type : 'benzin';
+      const cfg = FUEL_PRESETS[validType];
+      document.getElementById('fuelType').value = validType;
+      document.getElementById('obFuelType').value = validType;
+      document.getElementById('fuelConsLabel').textContent = cfg.consLabel;
+      document.getElementById('fuelPriceLabel').textContent = cfg.priceLabel;
+      document.getElementById('obFuelConsLabel').textContent = cfg.consLabel;
+      document.getElementById('obFuelPriceLabel').textContent = cfg.priceLabel;
+      if (setDefaults) {
+        document.getElementById('fuelCons').value = cfg.cons;
+        document.getElementById('fuelPrice').value = cfg.price;
+        document.getElementById('obFuelCons').value = cfg.cons;
+        document.getElementById('obFuelPrice').value = cfg.price;
+      }
+      localStorage.setItem('korbpilot_fuel_type', validType);
+    }
 
-      <!-- TAB 1: SCHLANKE EINKAUFSLISTE MIT HINTERGRUND-DEAL-CHECK -->
-      <section id="view-shopping" class="space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-3 shadow-lg">
-          <div class="flex justify-between items-center">
-            <h2 class="text-sm font-bold text-orange-400">🛒 Artikel auf die Liste</h2>
-            <span id="dealDbCountBadge" class="text-[11px] text-emerald-400 font-semibold">Auto-Deal-Check aktiv</span>
-          </div>
-          <div class="grid grid-cols-12 gap-2">
-            <input id="itemName" type="text" placeholder="Artikel (z.B. Lasagne Blätter, Milch...)" class="col-span-8 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
-            <input id="itemQty" type="text" placeholder="Menge (opt.)" class="col-span-4 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none" />
-          </div>
-          <button type="button" id="addShoppingBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 font-bold text-sm text-white shadow-md">
-            + Hinzufügen
-          </button>
-          <div id="autoMatchToast" class="hidden p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs font-semibold"></div>
-        </div>
+    document.getElementById('fuelType').addEventListener('change', (e) => { applyFuelTypeUI(e.target.value, true); calculateSmartRoute(); });
+    document.getElementById('obFuelType').addEventListener('change', (e) => { applyFuelTypeUI(e.target.value, true); });
 
-        <div class="glass-card rounded-3xl p-4 shadow-lg">
-          <div class="flex justify-between items-center mb-3">
-            <h2 class="text-sm font-bold text-white">Aktuelle Einkaufsliste</h2>
-            <span id="shoppingTotal" class="text-xs font-semibold text-orange-400">Offen: 0,00 €</span>
-          </div>
-          <div id="shoppingList" class="space-y-2"></div>
-        </div>
-      </section>
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
-      <!-- TAB 2: INTELLIGENTER SPAR-ROUTENPLANER -->
-      <section id="view-route" class="hidden space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-4 shadow-lg border-emerald-500/30">
-          <div class="flex justify-between items-start">
-            <div>
-              <h2 class="text-sm font-bold text-emerald-400">🧭 Intelligenter Spar-Routenplaner</h2>
-              <p class="text-[11px] text-slate-400 mt-0.5">Ziel ist <span class="text-white font-semibold">🏠 Zuhause</span> – sortiert Stopps automatisch nach kürzestem Weg:</p>
-            </div>
-            <button type="button" id="routeEditPlacesBtn" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
-              ⚙️ Orte verwalten
-            </button>
-          </div>
+    function showAuthErr(msg) {
+      const box = document.getElementById('authError');
+      box.textContent = msg; box.classList.remove('hidden');
+    }
 
-          <div class="space-y-1.5">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Startpunkt wählen</label>
-            <div id="startPlaceChips" class="flex flex-wrap gap-2"></div>
-          </div>
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('authSuccess').classList.add('hidden');
+      const bLogin = document.getElementById('btnModeLogin'), bSignup = document.getElementById('btnModeSignup');
+      const hhField = document.getElementById('signupHouseholdField'), submitBtn = document.getElementById('authSubmitBtn');
+      if (mode === 'login') {
+        bLogin.className = 'py-2.5 text-sm font-semibold rounded-xl bg-orange-600 text-white transition';
+        bSignup.className = 'py-2.5 text-sm font-semibold rounded-xl text-slate-400 transition';
+        hhField.classList.add('hidden'); submitBtn.textContent = 'Einloggen';
+      } else {
+        bSignup.className = 'py-2.5 text-sm font-semibold rounded-xl bg-orange-600 text-white transition';
+        bLogin.className = 'py-2.5 text-sm font-semibold rounded-xl text-slate-400 transition';
+        hhField.classList.remove('hidden'); submitBtn.textContent = 'Konto & Haushalt erstellen';
+      }
+    }
 
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Stopps auf dem Weg nach Hause</label>
-              <button type="button" id="autoSelectFromListBtn" class="text-[11px] text-emerald-400 hover:underline font-semibold">
-                ✨ Märkte aus Liste wählen
-              </button>
-            </div>
-            <div id="stopPlaceChips" class="flex flex-wrap gap-2"></div>
-            <p id="noPlacesHint" class="hidden text-xs text-amber-300 bg-amber-950/50 border border-amber-700/60 p-2.5 rounded-xl">
-              Hinterlege unter <b>⚙️ Einstellungen</b> deine Adresse für <b>Zuhause</b> und deine Märkte, damit die Route berechnet wird.
-            </p>
-          </div>
+    document.getElementById('btnModeLogin').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('btnModeSignup').addEventListener('click', () => setAuthMode('signup'));
+    try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) { showAuthErr('Verbindungsfehler: ' + e.message); }
 
-          <div id="routeResultBox" class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
-            <div class="flex items-start justify-between gap-2 text-xs">
-              <span class="text-slate-400 shrink-0">Optimale Reihenfolge:</span>
-              <span id="routeSummaryText" class="font-semibold text-white text-right">Bitte Start & Stopp wählen</span>
-            </div>
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim(), password = document.getElementById('authPassword').value;
+      const submitBtn = document.getElementById('authSubmitBtn');
+      document.getElementById('authError').classList.add('hidden');
+      submitBtn.disabled = true; submitBtn.textContent = 'Bitte warten...';
+      try {
+        if (authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await startApp(data.user);
+        } else {
+          let code = document.getElementById('authHouseholdCode').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+          if (!code) code = 'PILOT-' + Math.floor(1000 + Math.random() * 9000);
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (!data.session) {
+            const ok = document.getElementById('authSuccess');
+            ok.textContent = 'Konto erstellt! Bitte E-Mail bestätigen und danach einloggen.';
+            ok.classList.remove('hidden'); setAuthMode('login');
+          } else {
+            await linkHousehold(data.user.id, code);
+            await startApp(data.user);
+          }
+        }
+      } catch (err) { showAuthErr(err.message || 'Fehler bei der Anmeldung.'); }
+      finally { submitBtn.disabled = false; submitBtn.textContent = authMode === 'login' ? 'Einloggen' : 'Konto & Haushalt erstellen'; }
+    });
 
-            <div id="routeComparisonGrid" class="hidden space-y-2.5">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <p class="text-[10px] text-slate-400">Gesamtstrecke Tour</p>
-                  <p id="routeTotalKm" class="text-sm font-extrabold text-white mt-0.5">0,0 km</p>
-                  <p id="routeTotalCost" class="text-[11px] text-slate-400">0,00 € Energie</p>
-                </div>
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <p class="text-[10px] text-slate-400">Echter Umweg (Extra-Kosten)</p>
-                  <p id="routeDetourKm" class="text-sm font-extrabold text-amber-300 mt-0.5">+0,0 km</p>
-                  <p id="routeDetourCost" class="text-[11px] text-amber-300">+0,00 € Mehrkosten</p>
-                </div>
-              </div>
+    async function linkHousehold(userId, code) {
+      await sb.from('households').upsert({ household_code: code }, { onConflict: 'household_code', ignoreDuplicates: true });
+      await sb.from('household_members').upsert({ user_id: userId, household_code: code }, { onConflict: 'user_id,household_code' });
+      localStorage.setItem('korbpilot_hh', code);
+    }
 
-              <div id="netSavingsBanner" class="p-3 rounded-xl border text-xs">
-                <div class="flex items-center justify-between font-bold">
-                  <span id="netSavingsTitle">Spar-Bilanz der Tour:</span>
-                  <span id="netSavingsAmount" class="text-sm">0,00 €</span>
-                </div>
-                <p id="netSavingsDesc" class="text-[11px] mt-1 opacity-90"></p>
-              </div>
-            </div>
+    async function startApp(user) {
+      currentUser = user;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('userEmailDisplay').textContent = user.email;
+      const { data: list } = await sb.from('household_members').select('household_code').eq('user_id', user.id);
+      let code = localStorage.getItem('korbpilot_hh');
+      if (!list || list.length === 0) {
+        code = 'PILOT-' + Math.floor(1000 + Math.random() * 9000);
+        await linkHousehold(user.id, code);
+      } else if (!code || !list.some(m => m.household_code === code)) {
+        code = list[0].household_code;
+        localStorage.setItem('korbpilot_hh', code);
+      }
+      currentHousehold = code;
+      document.getElementById('activeHouseholdCode').textContent = code;
+      document.getElementById('headerSubtitle').textContent = 'Haushalt: ' + code;
+      await loadDeals();
+      await Promise.all([loadSettings(), loadShopping(), loadFridge()]);
+      if (!homePlace || !homePlace.lat) {
+        renderOnboardingSavedList();
+        document.getElementById('onboardingModal').classList.remove('hidden');
+      }
+    }
 
-            <a id="openGoogleMapsBtn" href="#" target="_blank" rel="noopener"
-              class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white text-center shadow-md transition">
-              🗺️ Optimierte Route in Google Maps starten
-            </a>
-          </div>
-        </div>
-      </section>
+    document.getElementById('logoutBtn').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); location.reload(); });
 
-      <!-- TAB 3: ANGEBOTS-DATENBANK & AUTO-ABGLEICH -->
-      <section id="view-deals" class="hidden space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-3 border-emerald-500/30">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold text-emerald-400">⚡ Aktuelle Prospekt-Deals (Auto-Abgleich)</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Jedes Angebot hier wird automatisch mit deiner Einkaufsliste abgeglichen:</p>
-            </div>
-            <button type="button" id="runDealScanBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/50 text-emerald-300 text-xs font-bold">
-              🔄 Jetzt abgleichen
-            </button>
-          </div>
+    function switchTab(tab) {
+      ['shopping', 'route', 'deals', 'fridge', 'settings'].forEach(t => document.getElementById('view-' + t).classList.add('hidden'));
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        b.classList.remove('tab-btn-active'); b.classList.add('text-slate-400');
+        if (b.dataset.tab === tab) { b.classList.add('tab-btn-active'); b.classList.remove('text-slate-400'); }
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      if (tab === 'route') calculateSmartRoute();
+    }
 
-          <!-- Schnell-Erfassung aus Prospekt -->
-          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-            <p class="text-xs font-bold text-amber-300">+ Prospekt-Angebot hinterlegen (z.B. Lidl Lasagne Blätter)</p>
-            <div class="grid grid-cols-12 gap-2">
-              <select id="newDealStore" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="Lidl">Lidl</option>
-                <option value="REWE">REWE</option>
-                <option value="ALDI">ALDI</option>
-                <option value="Kaufland">Kaufland</option>
-                <option value="Penny">Penny</option>
-                <option value="Rossmann">Rossmann</option>
-                <option value="dm">dm</option>
-                <option value="Edeka">Edeka</option>
-                <option value="Netto">Netto</option>
-              </select>
-              <input id="newDealTitle" type="text" placeholder="Produkt (z.B. Lasagne Blätter)" class="col-span-8 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <input id="newDealPrice" type="number" step="0.01" placeholder="Angebot €" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <input id="newDealOldPrice" type="number" step="0.01" placeholder="Normal €" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-emerald-300" />
-              <input id="newDealValid" type="date" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300" />
-            </div>
-            <button type="button" id="saveNewDealBtn" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-bold text-xs text-white">
-              💾 Angebot speichern & Liste automatisch prüfen
-            </button>
-          </div>
+    document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('openSettingsBtn').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('routeEditPlacesBtn').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => switchTab('shopping'));
 
-          <div id="activeDealsList" class="space-y-2"></div>
-        </div>
+    async function searchAddressCandidates(query) {
+      const q = query.trim();
+      const coordMatch = q.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
+      if (coordMatch) return [{ lat: parseFloat(coordMatch[1]), lon: parseFloat(coordMatch[2]), displayName: `GPS (${coordMatch[1]}, ${coordMatch[2]})` }];
+      try {
+        const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=5`);
+        const data = await res.json();
+        if (data && data.features && data.features.length > 0) {
+          return data.features.map(f => {
+            const p = f.properties || {};
+            const street = [p.street || p.name, p.housenumber].filter(Boolean).join(' ');
+            const city = [p.postcode, p.city || p.town || p.village].filter(Boolean).join(' ');
+            return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], displayName: [street, city].filter(Boolean).join(', ') || p.name || q };
+          });
+        }
+      } catch (_) {}
+      const res2 = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=de&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'de' } });
+      const data2 = await res2.json();
+      return (data2 || []).map(item => ({ lat: parseFloat(item.lat), lon: parseFloat(item.lon), displayName: item.display_name.split(',').slice(0, 3).join(',') }));
+    }
 
-        <div class="glass-card rounded-3xl p-4 space-y-3 border-amber-500/30">
-          <div>
-            <h2 class="text-sm font-bold text-amber-400">📋 Artikel auf deiner Einkaufsliste</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Automatisch erkannte Deals sind grün markiert – offene kannst du hier direkt zuweisen:</p>
-          </div>
-          <div id="dealListAlerts" class="space-y-2.5"></div>
-        </div>
-      </section>
+    // ONBOARDING-LOGIK
+    document.getElementById('obSearchHomeBtn').addEventListener('click', async () => {
+      const q = document.getElementById('obHomeInput').value.trim(); if (!q) return;
+      const box = document.getElementById('obHomeSuggestions');
+      const cands = await searchAddressCandidates(q);
+      if (!cands.length) { box.innerHTML = '<p class="text-[11px] text-amber-300">Kein Treffer – bitte Straße und PLZ/Ort prüfen.</p>'; box.classList.remove('hidden'); return; }
+      box.innerHTML = cands.map((c, i) => `<button type="button" data-i="${i}" class="ob-h-btn w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs">📍 ${esc(c.displayName)}</button>`).join('');
+      box.classList.remove('hidden');
+      box.querySelectorAll('.ob-h-btn').forEach(b => b.addEventListener('click', () => {
+        const g = cands[Number(b.dataset.i)];
+        homePlace = { id: 'home', type: 'home', name: 'Zuhause', address: g.displayName, lat: g.lat, lon: g.lon };
+        document.getElementById('obHomeInput').value = g.displayName;
+        box.classList.add('hidden');
+        const st = document.getElementById('obHomeStatus'); st.textContent = '✓ Zuhause gesetzt: ' + g.displayName; st.classList.remove('hidden');
+      }));
+    });
 
-      <!-- TAB 4: VORRAT & MHD -->
-      <section id="view-fridge" class="hidden space-y-4">
-        <div class="glass-card rounded-3xl p-4 space-y-3">
-          <h2 class="text-sm font-bold text-sky-400">❄️ Vorrat & MHD eintragen</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="fridgeName" type="text" placeholder="Produktname (z.B. Sahne, Hackfleisch)" class="sm:col-span-5 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-            <input id="fridgeQty" type="text" placeholder="Menge (z.B. 2x)" class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-            <input id="fridgeExpiry" type="date" class="sm:col-span-4 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <button type="button" id="addFridgeBtn" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-sm text-white">+ In den Vorrat</button>
-        </div>
-        <div class="glass-card rounded-3xl p-4">
-          <h2 class="text-sm font-bold text-white mb-3">Aktueller Vorrat (nach MHD sortiert)</h2>
-          <div id="fridgeList" class="space-y-2"></div>
-        </div>
-      </section>
+    document.getElementById('obAddPlaceBtn').addEventListener('click', async () => {
+      const type = document.getElementById('obPlaceType').value, name = document.getElementById('obPlaceName').value.trim(), addr = document.getElementById('obPlaceAddr').value.trim();
+      if (!name || !addr) return;
+      const box = document.getElementById('obPlaceSuggestions');
+      const cands = await searchAddressCandidates(addr);
+      if (!cands.length) { box.innerHTML = '<p class="text-[11px] text-amber-300">Adresse nicht gefunden.</p>'; box.classList.remove('hidden'); return; }
+      box.innerHTML = cands.map((c, i) => `<button type="button" data-i="${i}" class="ob-p-btn w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs">📍 ${esc(c.displayName)}</button>`).join('');
+      box.classList.remove('hidden');
+      box.querySelectorAll('.ob-p-btn').forEach(b => b.addEventListener('click', () => {
+        const g = cands[Number(b.dataset.i)];
+        savedPlaces.push({ id: 'p_' + Date.now(), type, name, address: g.displayName, lat: g.lat, lon: g.lon });
+        document.getElementById('obPlaceName').value = ''; document.getElementById('obPlaceAddr').value = ''; box.classList.add('hidden');
+        renderOnboardingSavedList();
+      }));
+    });
 
-      <!-- EINSTELLUNGEN-ANSICHT -->
-      <section id="view-settings" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-extrabold text-white">⚙️ Einstellungen & Orte</h2>
-          <button type="button" id="closeSettingsBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-orange-400 border border-slate-700">
-            ← Zurück zur App
-          </button>
-        </div>
+    function renderOnboardingSavedList() {
+      document.getElementById('obSavedList').innerHTML = savedPlaces.map(p => `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">${p.type === 'store' ? '🛒' : '📌'} ${esc(p.name)}</span>`).join('');
+    }
 
-        <div class="glass-card rounded-3xl p-4 space-y-4 border-orange-500/30">
-          <div>
-            <h3 class="text-sm font-bold text-orange-400">📍 Meine Orte & Märkte</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Adresse eingeben und den passenden Vorschlag antippen.</p>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-orange-500/40 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-orange-300">🏠 Zuhause (Dreh- & Angelpunkt)</span>
-              <span id="homeStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Nicht gesetzt</span>
-            </div>
-            <div class="flex gap-2">
-              <input id="homeAddressInput" type="text" placeholder="Straße Hausnr., PLZ Ort..."
-                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-orange-500 focus:outline-none" />
-              <button type="button" id="searchHomeBtn" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white">
-                Suchen
-              </button>
-            </div>
-            <div id="homeSuggestions" class="hidden space-y-1 pt-1"></div>
-            <p id="homeResolvedLabel" class="text-[11px] text-emerald-400 hidden"></p>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5">
-            <label class="block text-xs font-bold text-slate-200">+ Weiteren Ort oder Markt speichern</label>
-            <div class="grid grid-cols-3 gap-2">
-              <select id="newPlaceType" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="place">📌 Ort (Arbeit, Sport…)</option>
-                <option value="store">🛒 Supermarkt / Drogerie</option>
-              </select>
-              <input id="newPlaceName" type="text" placeholder="Name (z.B. Arbeit, Lidl)"
-                class="col-span-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-            </div>
-            <div class="flex gap-2">
-              <input id="newPlaceAddress" type="text" placeholder="Adresse eingeben..."
-                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <button type="button" id="addPlaceBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-                Suchen
-              </button>
-            </div>
-            <div id="placeSuggestions" class="hidden space-y-1 pt-1"></div>
-            <p id="placeSearchStatus" class="text-[11px] text-slate-400 hidden"></p>
-          </div>
-
-          <div class="space-y-2">
-            <p class="text-xs font-semibold text-slate-300">Gespeicherte Orte & Märkte:</p>
-            <div id="savedPlacesList" class="space-y-2"></div>
-          </div>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 space-y-4">
-          <h3 class="text-sm font-bold text-white">⛽ Fahrzeug & Haushalt</h3>
-          <div class="flex items-center justify-between bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-            <span class="text-xs text-slate-400">Antriebsart:</span>
-            <select id="fuelType" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white focus:outline-none">
-              <option value="benzin">⛽ Benzin</option>
-              <option value="diesel">🛢️ Diesel</option>
-              <option value="lpg">🔥 LPG (Autogas)</option>
-              <option value="strom">⚡ Strom (Elektro)</option>
-            </select>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-              <span id="fuelConsLabel" class="text-xs text-slate-400">Verbrauch (L):</span>
-              <input id="fuelCons" type="number" step="0.1" value="6.5" class="w-16 bg-transparent text-right text-xs font-bold text-white focus:outline-none" />
-            </div>
-            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-              <span id="fuelPriceLabel" class="text-xs text-slate-400">Preis (€/L):</span>
-              <input id="fuelPrice" type="number" step="0.01" value="1.75" class="w-16 bg-transparent text-right text-xs font-bold text-white focus:outline-none" />
-            </div>
-          </div>
-          <p class="text-xs text-slate-400">Angemeldet als: <span id="userEmailDisplay" class="text-white font-semibold"></span></p>
-          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-            <div><p class="text-[11px] text-slate-400">Aktiver Haushalts-Code</p><p id="activeHouseholdCode" class="text-base font-extrabold text-orange-400">—</p></div>
-            <button type="button" id="copyCodeBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-white">Kopieren</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="joinCodeInput" type="text" placeholder="Anderem Code beitreten" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm uppercase text-white" />
-            <button type="button" id="joinCodeBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-orange-400 border border-slate-700">Beitreten</button>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Haushaltsmitglieder</label>
-            <input id="setMembers" type="text" placeholder="Name 1, Name 2" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-          </div>
-          <button type="button" id="saveSettingsBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm text-white shadow-lg">
-            💾 Alle Einstellungen speichern
-          </button>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- FLOATING BOTTOM NAVIGATION -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#090d16]/95 backdrop-blur-md border-t border-slate-800 px-3 py-2">
-      <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5 text-xs">
-        <button type="button" data-tab="shopping" class="nav-tab py-2.5 rounded-2xl text-center font-semibold tab-btn-active">🛒 Einkauf</button>
-        <button type="button" data-tab="route" class="nav-tab py-2.5 rounded-2xl text-center font-semibold text-slate-400">🧭 Route</button>
-        <button type="button" data-tab="deals" class="nav-tab py-2.5 rounded-2xl text-center font-semibold text-slate-400">🏷️ Deals</button>
-        <button type="button" data-tab="fridge" class="nav-tab py-2.5 rounded-2xl text-center font-semibold text-slate-400">❄️ Vorrat</button>
-      </div>
-    </nav>
-  </div>
+    document.getElementById('obSkipBtn').addEventListener('click', () => document.getElementById('onboardingModal').classList.add('hidden'));
+    document.getElementById('obFinishBtn').addEventListener('click', async () => {
+      document.getElementById('fuelCons').value = document.getElementById('obFuelCons').value || 6.5;
+      document.getElementById('fuelPrice').value = document.getElementById('obFuelPrice').value || 1.75;
+      await persistCloudState();
+      renderPlacesUI();
+      document.getElementById('onboardingModal').classList.add('hidden');
+    });
     // EINSTELLUNGEN: ORTE & MÄRKTE
     document.getElementById('searchHomeBtn').addEventListener('click', async () => {
       const q = document.getElementById('homeAddressInput').value.trim(); if (!q) return;
