@@ -120,7 +120,7 @@
       </div>
 
       <div class="p-3.5 rounded-2xl bg-slate-950 border border-orange-500/40 space-y-2">
-        <label class="block text-xs font-bold text-orange-300">1. Deine Zuhause-Adresse (für Spar-Routen)</label>
+        <label class="block text-xs font-bold text-orange-300">1. Deine Zuhause-Adresse (für Spar-Routen & lokale Deals)</label>
         <div class="flex gap-2">
           <input id="obHomeInput" type="text" placeholder="Straße Hausnr., PLZ Ort..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           <button type="button" id="obSearchHomeBtn" class="px-3.5 py-2 rounded-xl bg-orange-600 font-bold text-xs text-white">Suchen</button>
@@ -328,53 +328,30 @@
         </div>
       </section>
 
-      <!-- TAB 3: ANGEBOTS-DATENBANK & AUTO-ABGLEICH -->
+      <!-- TAB 3: VOLLAUTOMATISCHE PROSPEKT-TREFFER (NUR ECHTE DATEN) -->
       <section id="view-deals" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-4 space-y-3 border-emerald-500/30">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold text-emerald-400">⚡ Aktuelle Prospekt-Deals (Auto-Abgleich)</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Jedes Angebot hier wird automatisch mit deiner Einkaufsliste abgeglichen:</p>
+              <h2 class="text-sm font-bold text-emerald-400">⚡ Automatische Prospekt-Treffer</h2>
+              <p id="dealRegionSubtitle" class="text-xs text-slate-400 mt-0.5">KorbPilot prüft aktuelle Prospektdaten für deine Region automatisch im Hintergrund.</p>
             </div>
-            <button type="button" id="runDealScanBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/50 text-emerald-300 text-xs font-bold">
-              🔄 Jetzt abgleichen
+            <button type="button" id="runDealScanBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/50 text-emerald-300 text-xs font-bold shrink-0">
+              🔄 Abgleichen
             </button>
           </div>
 
-          <!-- Schnell-Erfassung aus Prospekt -->
-          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-            <p class="text-xs font-bold text-amber-300">+ Prospekt-Angebot hinterlegen (z.B. Lidl Lasagne Blätter)</p>
-            <div class="grid grid-cols-12 gap-2">
-              <select id="newDealStore" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="Lidl">Lidl</option>
-                <option value="REWE">REWE</option>
-                <option value="ALDI">ALDI</option>
-                <option value="Kaufland">Kaufland</option>
-                <option value="Penny">Penny</option>
-                <option value="Rossmann">Rossmann</option>
-                <option value="dm">dm</option>
-                <option value="Edeka">Edeka</option>
-                <option value="Netto">Netto</option>
-              </select>
-              <input id="newDealTitle" type="text" placeholder="Produkt (z.B. Lasagne Blätter)" class="col-span-8 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <input id="newDealPrice" type="number" step="0.01" placeholder="Angebot €" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <input id="newDealOldPrice" type="number" step="0.01" placeholder="Normal €" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-emerald-300" />
-              <input id="newDealValid" type="date" class="col-span-4 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300" />
-            </div>
-            <button type="button" id="saveNewDealBtn" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-bold text-xs text-white">
-              💾 Angebot speichern & Liste automatisch prüfen
-            </button>
-          </div>
-
-          <div id="activeDealsList" class="space-y-2"></div>
+          <div id="dealListAlerts" class="space-y-2.5"></div>
         </div>
 
-        <div class="glass-card rounded-3xl p-4 space-y-3 border-amber-500/30">
-          <div>
-            <h2 class="text-sm font-bold text-amber-400">📋 Artikel auf deiner Einkaufsliste</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Automatisch erkannte Deals sind grün markiert – offene kannst du hier direkt zuweisen:</p>
+        <div class="glass-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">📰 Aktuelle Wochenangebote in deiner Region</h3>
+            <span id="activeDealsTotalBadge" class="text-[11px] text-slate-400">0 Angebote</span>
           </div>
-          <div id="dealListAlerts" class="space-y-2.5"></div>
+          <input id="filterDealsInput" type="text" placeholder="Angebote durchsuchen (z.B. Kaffee, Butter, Pasta...)"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+          <div id="activeDealsList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
         </div>
       </section>
 
@@ -542,6 +519,14 @@
 
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
+    function getUserZipPrefix() {
+      if (!homePlace || !homePlace.address) return null;
+      const m = homePlace.address.match(/\b(\d{5})\b/);
+      if (m) return m[1].slice(0, 2);
+      if (homePlace.lat && homePlace.lon) return `${homePlace.lat.toFixed(1)}_${homePlace.lon.toFixed(1)}`;
+      return null;
+    }
+
     function showAuthErr(msg) {
       const box = document.getElementById('authError');
       box.textContent = msg; box.classList.remove('hidden');
@@ -620,8 +605,9 @@
       currentHousehold = code;
       document.getElementById('activeHouseholdCode').textContent = code;
       document.getElementById('headerSubtitle').textContent = 'Haushalt: ' + code;
+      await loadSettings();
       await loadDeals();
-      await Promise.all([loadSettings(), loadShopping(), loadFridge()]);
+      await Promise.all([loadShopping(), loadFridge()]);
       if (!homePlace || !homePlace.lat) {
         renderOnboardingSavedList();
         document.getElementById('onboardingModal').classList.remove('hidden');
@@ -709,6 +695,8 @@
       document.getElementById('fuelPrice').value = document.getElementById('obFuelPrice').value || 1.75;
       await persistCloudState();
       renderPlacesUI();
+      await loadDeals();
+      await loadShopping();
       document.getElementById('onboardingModal').classList.add('hidden');
     });
     // EINSTELLUNGEN: ORTE & MÄRKTE
@@ -723,7 +711,7 @@
         const g = cands[Number(b.dataset.idx)];
         homePlace = { id: 'home', type: 'home', name: 'Zuhause', address: g.displayName, lat: g.lat, lon: g.lon };
         document.getElementById('homeAddressInput').value = g.displayName; box.classList.add('hidden');
-        renderPlacesUI(); await persistCloudState();
+        renderPlacesUI(); await persistCloudState(); await loadDeals(); await loadShopping();
       }));
     });
 
@@ -755,7 +743,7 @@
     document.getElementById('autoSelectFromListBtn').addEventListener('click', () => {
       const needed = [...new Set(openShoppingItems.map(i => (i.store || '').toLowerCase()).filter(s => s && s !== 'offen'))];
       const matched = savedPlaces.filter(p => p.id !== selectedStartId && needed.some(s => p.name.toLowerCase().includes(s) || s.includes(p.name.toLowerCase()))).map(p => p.id);
-      if (!matched.length) return alert('Für deine Artikel ist noch kein Markt zugewiesen (unter 🏷️ Deals prüfen) oder der Markt ist noch nicht gespeichert.');
+      if (!matched.length) return alert('Für deine Artikel wurde noch kein gespeicherter Markt als Angebot erkannt.');
       selectedStopIds = matched; renderPlacesUI();
     });
 
@@ -843,7 +831,7 @@
         banner.className = 'p-3 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 text-xs';
         document.getElementById('netSavingsTitle').textContent = `${unitLabel}-Bilanz dieser Tour:`;
         document.getElementById('netSavingsAmount').textContent = '-' + detourCost.toFixed(2).replace('.', ',') + ' €';
-        document.getElementById('netSavingsDesc').textContent = 'Hinterlege unter 🏷️ Deals einen Angebots- & Normalpreis, um die Netto-Ersparnis gegen Fahrtkosten zu sehen.';
+        document.getElementById('netSavingsDesc').textContent = 'Sobald für deine Artikel automatisch Rabatte erkannt wurden, erscheint hier deine Netto-Ersparnis.';
       } else if (netDiff >= 0) {
         banner.className = 'p-3 rounded-xl border border-emerald-600/60 bg-emerald-950/50 text-emerald-200 text-xs';
         document.getElementById('netSavingsTitle').textContent = '✅ Tour lohnt sich! Netto-Gewinn:';
@@ -860,7 +848,7 @@
       mapsBtn.classList.remove('hidden');
     }
 
-    // HINTERGRUND-DEAL-ENGINE (TABELLE "deals")
+    // VOLLAUTOMATISCHE PROSPEKT-ENGINE (NUR ECHTE DEALS AUS DER REGION)
     function findBestMatchingDeal(itemName) {
       const needle = (itemName || '').trim().toLowerCase();
       if (!needle || !availableDeals.length) return null;
@@ -876,32 +864,47 @@
 
     async function loadDeals() {
       const todayIso = new Date().toISOString().slice(0, 10);
+      const userPrefix = getUserZipPrefix();
       const { data } = await sb.from('deals').select('*').order('created_at', { ascending: false });
-      availableDeals = (data || []).filter(d => !d.valid_until || d.valid_until >= todayIso);
+      availableDeals = (data || []).filter(d => {
+        const notExpired = !d.valid_until || d.valid_until >= todayIso;
+        const matchesRegion = !userPrefix || !d.zip_prefix || d.zip_prefix === 'ALL' || d.zip_prefix === userPrefix;
+        return notExpired && matchesRegion;
+      });
       const badge = document.getElementById('dealDbCountBadge');
-      if (badge) badge.textContent = availableDeals.length ? `⚡ ${availableDeals.length} Deals aktiv` : 'Auto-Deal-Check bereit';
+      if (badge) badge.textContent = availableDeals.length ? `⚡ ${availableDeals.length} regionale Deals` : 'Auto-Deal-Check aktiv';
+      const totalBadge = document.getElementById('activeDealsTotalBadge');
+      if (totalBadge) totalBadge.textContent = `${availableDeals.length} Angebote`;
+      const regSub = document.getElementById('dealRegionSubtitle');
+      if (regSub && userPrefix) regSub.textContent = `Automatischer Prospekt-Abgleich für PLZ-Region ${userPrefix}xxx aktiv.`;
       renderActiveDealsList();
     }
 
-    function renderActiveDealsList() {
+    function renderActiveDealsList(filterText = '') {
       const el = document.getElementById('activeDealsList');
       if (!el) return;
-      if (!availableDeals.length) {
-        el.innerHTML = '<p class="text-xs text-slate-500 py-1">Noch keine aktiven Prospekt-Deals hinterlegt. Trage oben ein Angebot ein – deine Einkaufsliste wird sofort danach durchsucht.</p>';
+      const q = filterText.trim().toLowerCase();
+      const filtered = q ? availableDeals.filter(d => (d.title || '').toLowerCase().includes(q) || (d.store || '').toLowerCase().includes(q)) : availableDeals;
+      if (!filtered.length) {
+        el.innerHTML = '<p class="text-xs text-slate-500 py-2">Aktuell sind keine Prospekt-Angebote für deine Region in der Datenbank geladen.</p>';
         return;
       }
-      el.innerHTML = availableDeals.map(d => {
+      el.innerHTML = filtered.slice(0, 60).map(d => {
         const p = parseFloat(d.price || 0), oldP = parseFloat(d.old_price || 0);
         const save = (oldP > p && p > 0) ? (oldP - p) : 0;
-        return `<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+        const safeTitle = String(d.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeStore = String(d.store || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
           <div>
             <p class="text-xs font-bold text-white"><span class="text-emerald-400">[${esc(d.store)}]</span> ${esc(d.title)}</p>
-            <p class="text-[11px] text-slate-400">${p > 0 ? p.toFixed(2).replace('.', ',') + ' €' : 'Angebot'} ${save > 0 ? `<span class="text-emerald-300 font-semibold">(Spare ${save.toFixed(2).replace('.', ',')} €)</span>` : ''} ${d.valid_until ? '· bis ' + new Date(d.valid_until).toLocaleDateString('de-DE') : ''}</p>
+            <p class="text-[11px] text-slate-400">${p.toFixed(2).replace('.', ',')} € ${save > 0 ? `<span class="text-emerald-300 font-semibold">(Spare ${save.toFixed(2).replace('.', ',')} €)</span>` : ''} ${d.valid_until ? '· bis ' + new Date(d.valid_until).toLocaleDateString('de-DE') : ''}</p>
           </div>
-          <button type="button" onclick="deleteDeal('${d.id}')" class="text-slate-500 hover:text-red-400 text-xs px-2 py-1">✕</button>
+          <button type="button" onclick="addItem('${safeTitle}','${safeStore}',${p},${oldP},'1x')" class="px-2.5 py-1.5 rounded-lg bg-orange-600/25 border border-orange-500/40 text-orange-200 text-[11px] font-bold shrink-0">+ Liste</button>
         </div>`;
       }).join('');
     }
+
+    document.getElementById('filterDealsInput').addEventListener('input', (e) => renderActiveDealsList(e.target.value));
 
     async function autoMatchShoppingListWithDeals(showNotice = false) {
       let matchedCount = 0;
@@ -920,36 +923,16 @@
       }
       if (matchedCount > 0) {
         await loadShopping(false);
-        if (showNotice) alert(`Treffer! ${matchedCount} Artikel auf deiner Einkaufsliste wurde(n) automatisch einem Prospekt-Angebot zugeordnet!`);
+        if (showNotice) alert(`Treffer! ${matchedCount} Artikel auf deiner Liste wurde(n) automatisch einem Prospekt-Angebot zugeordnet.`);
       } else if (showNotice) {
-        alert('Abgleich abgeschlossen: Keine neuen Übereinstimmungen für offene Artikel gefunden.');
+        alert('Abgleich abgeschlossen: Aktuell keine neuen Treffer für deine offenen Artikel.');
       }
     }
-
-    document.getElementById('saveNewDealBtn').addEventListener('click', async () => {
-      const store = document.getElementById('newDealStore').value;
-      const title = document.getElementById('newDealTitle').value.trim();
-      const price = parseFloat(document.getElementById('newDealPrice').value) || 0;
-      const old_price = parseFloat(document.getElementById('newDealOldPrice').value) || 0;
-      const valid_until = document.getElementById('newDealValid').value || null;
-      if (!title) return alert('Bitte Produktnamen eingeben.');
-      await sb.from('deals').insert({ store, title, price, old_price, valid_until });
-      document.getElementById('newDealTitle').value = '';
-      document.getElementById('newDealPrice').value = '';
-      document.getElementById('newDealOldPrice').value = '';
-      await loadDeals();
-      await autoMatchShoppingListWithDeals(true);
-    });
 
     document.getElementById('runDealScanBtn').addEventListener('click', async () => {
       await loadDeals();
       await autoMatchShoppingListWithDeals(true);
     });
-
-    window.deleteDeal = async (id) => {
-      await sb.from('deals').delete().eq('id', id);
-      await loadDeals();
-    };
 
     // EINKAUFSLISTE & DEAL-ANZEIGE
     async function loadShopping(runAutoScan = true) {
@@ -986,7 +969,7 @@
               <div class="flex items-center gap-2 mt-0.5">
                 ${hasStore
                   ? `<span class="text-[11px] text-emerald-400 font-bold">🏷️ Im Angebot bei ${esc(i.store)}</span>`
-                  : `<span class="text-[11px] text-slate-400">🔍 Kein aktueller Deal hinterlegt</span>`}
+                  : `<span class="text-[11px] text-slate-400">🔍 Kein aktuelles Angebot gefunden</span>`}
                 ${save > 0 ? `<span class="text-[10px] px-1.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">-${save.toFixed(2).replace('.', ',')} €</span>` : ''}
               </div>
             </div>
@@ -1006,36 +989,25 @@
     function renderDealAlerts() {
       const box = document.getElementById('dealListAlerts');
       if (!openShoppingItems.length) {
-        box.innerHTML = '<p class="text-xs text-slate-500 py-2">Deine Einkaufsliste ist aktuell leer.</p>';
+        box.innerHTML = '<p class="text-xs text-slate-500 py-1">Setze Artikel auf deine Einkaufsliste – KorbPilot prüft automatisch alle aktuellen Prospekte.</p>';
         return;
       }
-      const stores = ['Offen', 'Lidl', 'REWE', 'ALDI', 'Kaufland', 'Penny', 'Rossmann', 'dm', 'Edeka', 'Netto'];
       box.innerHTML = openShoppingItems.map(i => {
         const curStore = i.store || 'Offen';
         const isMatched = curStore !== 'Offen' && curStore !== 'Sonstiges';
-        const opts = stores.map(st => `<option value="${st}" ${curStore === st ? 'selected' : ''}>${st === 'Offen' ? 'Markt offen…' : st}</option>`).join('');
+        const p = parseFloat(i.price || 0);
         return `
-        <div class="p-3 rounded-2xl bg-slate-950 border ${isMatched ? 'border-emerald-500/50' : 'border-slate-800'} space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-white">${isMatched ? '✅' : '⏳'} ${esc(i.name)} ${isMatched ? `<span class="text-emerald-400">➔ ${esc(curStore)}</span>` : '<span class="text-slate-400">(noch kein Deal)</span>'}</p>
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950 border ${isMatched ? 'border-emerald-500/50' : 'border-slate-800'}">
+          <div>
+            <p class="text-xs font-bold text-white">${isMatched ? '✅' : '🔍'} ${esc(i.name)}</p>
+            <p class="text-[11px] ${isMatched ? 'text-emerald-400 font-semibold' : 'text-slate-400'} mt-0.5">
+              ${isMatched ? `Im Angebot bei ${esc(curStore)}${p > 0 ? ' · ' + p.toFixed(2).replace('.', ',') + ' €' : ''}` : 'Aktuell kein Prospekt-Angebot gefunden'}
+            </p>
           </div>
-          <div class="grid grid-cols-12 gap-1.5 items-center pt-1 border-t border-slate-800/80">
-            <select id="dealStore_${i.id}" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white">${opts}</select>
-            <input id="dealPrice_${i.id}" type="number" step="0.01" value="${i.price > 0 ? i.price : ''}" placeholder="Angebot €" class="col-span-3 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
-            <input id="dealReg_${i.id}" type="number" step="0.01" value="${i.regular_price > 0 ? i.regular_price : ''}" placeholder="Normal €" class="col-span-3 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-emerald-300" />
-            <button type="button" onclick="saveDealAssignment('${i.id}')" class="col-span-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white">OK</button>
-          </div>
+          ${isMatched ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">${esc(curStore)}</span>` : ''}
         </div>`;
       }).join('');
     }
-
-    window.saveDealAssignment = async (id) => {
-      const store = document.getElementById('dealStore_' + id).value;
-      const price = parseFloat(document.getElementById('dealPrice_' + id).value) || 0;
-      const regular_price = parseFloat(document.getElementById('dealReg_' + id).value) || 0;
-      await sb.from('shopping_items').update({ store, price, regular_price }).eq('id', id);
-      loadShopping(false);
-    };
 
     document.getElementById('addShoppingBtn').addEventListener('click', () => addItem());
     async function addItem(n, s, p, regP, q) {
