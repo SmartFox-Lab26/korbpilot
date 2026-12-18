@@ -10,16 +10,19 @@ jobs:
   fetch-local-deals:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch local deals with Gemini Search
+      - name: Fetch local deals with Tavily & Groq
         env:
           SUPABASE_URL: https://qnuffntunvxjmoxxaakc.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           node -e '
           const SUPABASE_URL = process.env.SUPABASE_URL;
           const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
-          const GEMINI_KEY = process.env.GEMINI_API_KEY;
+          const TAVILY_KEY = process.env.TAVILY_API_KEY;
+          const GROQ_KEY = process.env.GROQ_API_KEY;
+
           const sbHeaders = {
             "apikey": SB_KEY,
             "Authorization": "Bearer " + SB_KEY,
@@ -27,38 +30,74 @@ jobs:
             "Prefer": "return=minimal"
           };
 
-          async function fetchDealsWithGemini(zip, prefix, validUntil) {
-            const prompt = `Suche aktuelle Wochenangebote (Supermarkt/Discounter/Drogerie) für PLZ ${zip} in Deutschland (z.B. Lidl, Kaufland, REWE, ALDI, Penny, Rossmann).
-          Gib ausschließlich ein gültiges JSON-Array zurück (kein Markdown, keine Erklärung) mit maximal 40 konkreten Angeboten in diesem exakten Format:
-          [{"store":"Lidl","title":"Produktname","price":1.99,"old_price":2.99}]
-          Regeln: price muss eine Zahl > 0 sein. Wenn kein Streichpreis bekannt ist, setze old_price auf 0.`;
-
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
-            const res = await fetch(url, {
+          async function searchWithTavily(zip) {
+            const query = `aktuelle Wochenangebote Prospekt Supermarkt Lidl REWE ALDI Penny Kaufland Rossmann ${zip} Deutschland Preis Euro`;
+            const res = await fetch("https://api.tavily.com/search", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                tools: [{ google_search: {} }],
-                generationConfig: { temperature: 0.2 }
+                api_key: TAVILY_KEY,
+                query,
+                search_depth: "basic",
+                max_results: 8,
+                include_answer: true
               })
             });
 
-            console.log(`[Gemini ${zip}] Status: ${res.status}`);
+            console.log(`[Tavily ${zip}] Status: ${res.status}`);
+            if (!res.ok) {
+              console.error(await res.text());
+              return "";
+            }
+
+            const data = await res.json();
+            const chunks = [];
+            if (data.answer) chunks.push("Zusammenfassung:\n" + data.answer);
+            for (const r of (data.results || [])) {
+              chunks.push(`Quelle: ${r.title}\n${r.content}`);
+            }
+            return chunks.join("\n\n").slice(0, 12000);
+          }
+
+          async function extractDealsWithGroq(rawText, zip, prefix, validUntil) {
+            const prompt = `Extrahiere aus den folgenden Web-Suchergebnissen alle konkreten Supermarkt-, Discounter- oder Drogerie-Wochenangebote für PLZ ${zip} (z.B. Lidl, REWE, ALDI, Penny, Kaufland, Rossmann, dm, Edeka).
+
+          Gib AUSSCHLIESSLICH ein gültiges JSON-Array zurück (kein Markdown, keine Erklärung, kein Text davor oder danach) in diesem exakten Format:
+          [{"store":"Lidl","title":"Produktname","price":1.99,"old_price":2.99}]
+
+          Regeln:
+          - price muss eine Zahl > 0 sein.
+          - Wenn kein alter Streichpreis genannt ist, setze old_price auf 0.
+          - Maximal 40 Angebote.
+          - Erfinde keine Preise, die nicht im Text stehen.
+
+          Suchergebnisse:
+          ${rawText}`;
+
+            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + GROQ_KEY,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                model: "llama-3.3-70b-versatile",
+                messages: [{ role: "user", content: prompt }],
+                temperature: 0.1
+              })
+            });
+
+            console.log(`[Groq ${zip}] Status: ${res.status}`);
             if (!res.ok) {
               console.error(await res.text());
               return [];
             }
 
             const data = await res.json();
-            const rawText = (data.candidates?.[0]?.content?.parts || [])
-              .map(p => p.text || "")
-              .join("\n")
-              .trim();
-
-            const match = rawText.match(/\[[\s\S]*\]/);
+            const rawReply = (data.choices?.[0]?.message?.content || "").trim();
+            const match = rawReply.match(/\[[\s\S]*\]/);
             if (!match) {
-              console.error(`[Gemini ${zip}] Kein JSON-Array gefunden. Antwort war:`, rawText.slice(0, 300));
+              console.error(`[Groq ${zip}] Kein JSON-Array gefunden. Antwort:`, rawReply.slice(0, 300));
               return [];
             }
 
@@ -75,14 +114,14 @@ jobs:
                   valid_until: validUntil
                 }));
             } catch (e) {
-              console.error(`[Gemini ${zip}] JSON-Parse-Fehler:`, e.message);
+              console.error(`[Groq ${zip}] JSON-Parse-Fehler:`, e.message);
               return [];
             }
           }
 
           async function run() {
-            if (!GEMINI_KEY) {
-              console.error("ABBRUCH: GEMINI_API_KEY Secret fehlt!");
+            if (!TAVILY_KEY || !GROQ_KEY) {
+              console.error("ABBRUCH: TAVILY_API_KEY oder GROQ_API_KEY Secret fehlt!");
               process.exit(1);
             }
 
@@ -111,14 +150,17 @@ jobs:
             const allDeals = [];
 
             for (const loc of locations.values()) {
-              console.log(`=== Starte Gemini-Suche für PLZ ${loc.zip} (Region ${loc.prefix}) ===`);
-              const deals = await fetchDealsWithGemini(loc.zip, loc.prefix, validUntil);
-              console.log(`[Gemini ${loc.zip}] Gefundene Angebote: ${deals.length}`);
+              console.log(`=== Starte Tavily-Suche für PLZ ${loc.zip} (Region ${loc.prefix}) ===`);
+              const rawText = await searchWithTavily(loc.zip);
+              if (!rawText) continue;
+
+              const deals = await extractDealsWithGroq(rawText, loc.zip, loc.prefix, validUntil);
+              console.log(`[Ergebnis ${loc.zip}] Gefundene Angebote: ${deals.length}`);
               allDeals.push(...deals);
             }
 
             if (allDeals.length === 0) {
-              console.error("ABBRUCH: Keine Angebote gefunden.");
+              console.error("ABBRUCH: Keine konkreten Angebote gefunden.");
               process.exit(1);
             }
 
