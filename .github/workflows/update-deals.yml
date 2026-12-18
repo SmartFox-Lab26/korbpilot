@@ -33,7 +33,7 @@ jobs:
           [{"store":"Lidl","title":"Produktname","price":1.99,"old_price":2.99}]
           Regeln: price muss eine Zahl > 0 sein. Wenn kein Streichpreis bekannt ist, setze old_price auf 0.`;
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
             const res = await fetch(url, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
