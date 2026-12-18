@@ -4,30 +4,89 @@ on:
   schedule:
     # Läuft automatisch jeden Montag und Donnerstag um 05:30 Uhr UTC
     - cron: '30 5 * * 1,4'
-  workflow_dispatch: # Ermöglicht jederzeit manuellen Start per Knopfdruck
+  workflow_dispatch: # Manueller Start per Knopfdruck
 
 jobs:
   fetch-local-deals:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch dynamic household locations & local deals
+      - name: Fetch local deals with Gemini Search
         env:
           SUPABASE_URL: https://qnuffntunvxjmoxxaakc.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           node -e '
           const SUPABASE_URL = process.env.SUPABASE_URL;
-          const KEY = process.env.SUPABASE_SERVICE_KEY;
-          const headers = {
-            "apikey": KEY,
-            "Authorization": "Bearer " + KEY,
+          const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
+          const GEMINI_KEY = process.env.GEMINI_API_KEY;
+          const sbHeaders = {
+            "apikey": SB_KEY,
+            "Authorization": "Bearer " + SB_KEY,
             "Content-Type": "application/json",
             "Prefer": "return=minimal"
           };
 
+          async function fetchDealsWithGemini(zip, prefix, validUntil) {
+            const prompt = `Suche aktuelle Wochenangebote (Supermarkt/Discounter/Drogerie) für PLZ ${zip} in Deutschland (z.B. Lidl, Kaufland, REWE, ALDI, Penny, Rossmann).
+          Gib ausschließlich ein gültiges JSON-Array zurück (kein Markdown, keine Erklärung) mit maximal 40 konkreten Angeboten in diesem exakten Format:
+          [{"store":"Lidl","title":"Produktname","price":1.99,"old_price":2.99}]
+          Regeln: price muss eine Zahl > 0 sein. Wenn kein Streichpreis bekannt ist, setze old_price auf 0.`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ google_search: {} }],
+                generationConfig: { temperature: 0.2 }
+              })
+            });
+
+            console.log(`[Gemini ${zip}] Status: ${res.status}`);
+            if (!res.ok) {
+              console.error(await res.text());
+              return [];
+            }
+
+            const data = await res.json();
+            const rawText = (data.candidates?.[0]?.content?.parts || [])
+              .map(p => p.text || "")
+              .join("\n")
+              .trim();
+
+            const match = rawText.match(/\[[\s\S]*\]/);
+            if (!match) {
+              console.error(`[Gemini ${zip}] Kein JSON-Array gefunden. Antwort war:`, rawText.slice(0, 300));
+              return [];
+            }
+
+            try {
+              const items = JSON.parse(match[0]);
+              return items
+                .filter(i => i && i.store && i.title && parseFloat(i.price) > 0)
+                .map(i => ({
+                  store: String(i.store).slice(0, 50),
+                  title: String(i.title).slice(0, 120),
+                  price: parseFloat(i.price),
+                  old_price: parseFloat(i.old_price) > parseFloat(i.price) ? parseFloat(i.old_price) : 0,
+                  zip_prefix: prefix,
+                  valid_until: validUntil
+                }));
+            } catch (e) {
+              console.error(`[Gemini ${zip}] JSON-Parse-Fehler:`, e.message);
+              return [];
+            }
+          }
+
           async function run() {
-            // 1. Alle aktiven Haushalte und deren gespeicherte Standorte laden
-            const hhRes = await fetch(`${SUPABASE_URL}/rest/v1/households?select=household_code,routes`, { headers });
+            if (!GEMINI_KEY) {
+              console.error("ABBRUCH: GEMINI_API_KEY Secret fehlt!");
+              process.exit(1);
+            }
+
+            const hhRes = await fetch(`${SUPABASE_URL}/rest/v1/households?select=household_code,routes`, { headers: sbHeaders });
             const households = await hhRes.json();
 
             const locations = new Map();
@@ -35,76 +94,47 @@ jobs:
               const home = hh.routes && hh.routes.home;
               if (home && home.lat && home.lon) {
                 const zipMatch = (home.address || "").match(/\b(\d{5})\b/);
-                const zip = zipMatch ? zipMatch[1] : "";
-                const prefix = zip ? zip.slice(0, 2) : `${home.lat.toFixed(1)}_${home.lon.toFixed(1)}`;
-                if (!locations.has(prefix)) {
-                  locations.set(prefix, { lat: home.lat, lon: home.lon, zip, prefix });
+                if (zipMatch) {
+                  const zip = zipMatch[1];
+                  const prefix = zip.slice(0, 2);
+                  if (!locations.has(prefix)) locations.set(prefix, { zip, prefix });
                 }
               }
             }
 
             if (locations.size === 0) {
-              console.log("Noch keine Haushalte mit Zuhause-Adresse gefunden.");
-              return;
+              console.error("ABBRUCH: Keine 5-stellige PLZ in households.routes.home.address gefunden!");
+              process.exit(1);
             }
 
-            // 2. Abgelaufene Deals aus Datenbank entfernen
-            const today = new Date().toISOString().slice(0, 10);
-            await fetch(`${SUPABASE_URL}/rest/v1/deals?valid_until=lt.${today}`, { method: "DELETE", headers });
-
-            const allDeals = [];
             const validUntil = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
+            const allDeals = [];
 
-            // 3. Für jede aktive Haushalts-Region aktuelle Angebote abrufen
             for (const loc of locations.values()) {
-              console.log(`Suche Angebote für Region ${loc.prefix} (${loc.lat}, ${loc.lon})...`);
-              try {
-                const url = `https://www.marktguru.de/api/v1/offers?as=web&limit=100&offset=0&zipCode=${encodeURIComponent(loc.zip || "51373")}`;
-                const res = await fetch(url, {
-                  headers: {
-                    "User-Agent": "Mozilla/5.0 (compatible; KorbPilotBot/1.0)",
-                    "Accept": "application/json",
-                    "x-clientkey": "web"
-                  }
-                });
-                if (res.ok) {
-                  const json = await res.json();
-                  const results = json.results || json.offers || [];
-                  for (const item of results) {
-                    const storeName = (item.advertiser && item.advertiser.name) || item.retailerName || "";
-                    const title = (item.product && item.product.name) || item.title || item.description || "";
-                    const price = parseFloat(item.price) || 0;
-                    const oldPrice = parseFloat(item.oldPrice || item.referencePrice) || 0;
-                    if (storeName && title && price > 0) {
-                      allDeals.push({
-                        store: storeName,
-                        title: title.slice(0, 120),
-                        price,
-                        old_price: oldPrice > price ? oldPrice : 0,
-                        zip_prefix: loc.prefix,
-                        valid_until: item.validityDates && item.validityDates.to ? item.validityDates.to.slice(0, 10) : validUntil
-                      });
-                    }
-                  }
-                }
-              } catch (err) {
-                console.error("Abruf-Hinweis:", err.message);
-              }
+              console.log(`=== Starte Gemini-Suche für PLZ ${loc.zip} (Region ${loc.prefix}) ===`);
+              const deals = await fetchDealsWithGemini(loc.zip, loc.prefix, validUntil);
+              console.log(`[Gemini ${loc.zip}] Gefundene Angebote: ${deals.length}`);
+              allDeals.push(...deals);
             }
 
-            // 4. Alte Einträge der aktualisierten Regionen ersetzen und echte Deals speichern
-            if (allDeals.length > 0) {
-              for (const loc of locations.values()) {
-                await fetch(`${SUPABASE_URL}/rest/v1/deals?zip_prefix=eq.${encodeURIComponent(loc.prefix)}`, { method: "DELETE", headers });
-              }
-              await fetch(`${SUPABASE_URL}/rest/v1/deals`, {
-                method: "POST",
-                headers,
-                body: JSON.stringify(allDeals)
-              });
-              console.log(`${allDeals.length} echte Angebote erfolgreich gespeichert.`);
-            } else {
-              console.log("Keine neuen API-Treffer in diesem Durchlauf.");
+            if (allDeals.length === 0) {
+              console.error("ABBRUCH: Keine Angebote gefunden.");
+              process.exit(1);
+            }
+
+            for (const loc of locations.values()) {
+              await fetch(`${SUPABASE_URL}/rest/v1/deals?zip_prefix=eq.${loc.prefix}`, { method: "DELETE", headers: sbHeaders });
+            }
+
+            const ins = await fetch(`${SUPABASE_URL}/rest/v1/deals`, {
+              method: "POST",
+              headers: sbHeaders,
+              body: JSON.stringify(allDeals)
+            });
+            console.log(`Supabase Insert Status: ${ins.status} (${allDeals.length} Angebote gespeichert)`);
+            if (!ins.ok) {
+              console.error(await ins.text());
+              process.exit(1);
             }
           }
           run();
