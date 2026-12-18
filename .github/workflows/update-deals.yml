@@ -10,18 +10,18 @@ jobs:
   fetch-local-deals:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch local deals with Tavily & Groq
+      - name: Fetch local deals with Tavily & OpenRouter
         env:
           SUPABASE_URL: https://qnuffntunvxjmoxxaakc.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           node -e '
           const SUPABASE_URL = process.env.SUPABASE_URL;
           const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
           const TAVILY_KEY = process.env.TAVILY_API_KEY;
-          const GROQ_KEY = process.env.GROQ_API_KEY;
+          const OR_KEY = process.env.OPENROUTER_API_KEY;
 
           const sbHeaders = {
             "apikey": SB_KEY,
@@ -59,7 +59,7 @@ jobs:
             return chunks.join("\n\n").slice(0, 12000);
           }
 
-          async function extractDealsWithGroq(rawText, zip, prefix, validUntil) {
+          async function extractDealsWithOpenRouter(rawText, zip, prefix, validUntil) {
             const prompt = `Extrahiere aus den folgenden Web-Suchergebnissen alle konkreten Supermarkt-, Discounter- oder Drogerie-Wochenangebote für PLZ ${zip} (z.B. Lidl, REWE, ALDI, Penny, Kaufland, Rossmann, dm, Edeka).
 
           Gib AUSSCHLIESSLICH ein gültiges JSON-Array zurück (kein Markdown, keine Erklärung, kein Text davor oder danach) in diesem exakten Format:
@@ -74,20 +74,20 @@ jobs:
           Suchergebnisse:
           ${rawText}`;
 
-            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
               method: "POST",
               headers: {
-                "Authorization": "Bearer " + GROQ_KEY,
+                "Authorization": "Bearer " + OR_KEY,
                 "Content-Type": "application/json"
               },
               body: JSON.stringify({
-                model: "llama-3.3-70b-versatile",
+                model: "meta-llama/llama-3.3-70b-instruct:free",
                 messages: [{ role: "user", content: prompt }],
                 temperature: 0.1
               })
             });
 
-            console.log(`[Groq ${zip}] Status: ${res.status}`);
+            console.log(`[OpenRouter ${zip}] Status: ${res.status}`);
             if (!res.ok) {
               console.error(await res.text());
               return [];
@@ -97,7 +97,7 @@ jobs:
             const rawReply = (data.choices?.[0]?.message?.content || "").trim();
             const match = rawReply.match(/\[[\s\S]*\]/);
             if (!match) {
-              console.error(`[Groq ${zip}] Kein JSON-Array gefunden. Antwort:`, rawReply.slice(0, 300));
+              console.error(`[OpenRouter ${zip}] Kein JSON-Array gefunden. Antwort:`, rawReply.slice(0, 300));
               return [];
             }
 
@@ -114,14 +114,14 @@ jobs:
                   valid_until: validUntil
                 }));
             } catch (e) {
-              console.error(`[Groq ${zip}] JSON-Parse-Fehler:`, e.message);
+              console.error(`[OpenRouter ${zip}] JSON-Parse-Fehler:`, e.message);
               return [];
             }
           }
 
           async function run() {
-            if (!TAVILY_KEY || !GROQ_KEY) {
-              console.error("ABBRUCH: TAVILY_API_KEY oder GROQ_API_KEY Secret fehlt!");
+            if (!TAVILY_KEY || !OR_KEY) {
+              console.error("ABBRUCH: TAVILY_API_KEY oder OPENROUTER_API_KEY Secret fehlt!");
               process.exit(1);
             }
 
@@ -154,7 +154,7 @@ jobs:
               const rawText = await searchWithTavily(loc.zip);
               if (!rawText) continue;
 
-              const deals = await extractDealsWithGroq(rawText, loc.zip, loc.prefix, validUntil);
+              const deals = await extractDealsWithOpenRouter(rawText, loc.zip, loc.prefix, validUntil);
               console.log(`[Ergebnis ${loc.zip}] Gefundene Angebote: ${deals.length}`);
               allDeals.push(...deals);
             }
