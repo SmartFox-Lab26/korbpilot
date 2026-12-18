@@ -30,8 +30,15 @@ jobs:
             "Prefer": "return=minimal"
           };
 
-          async function searchWithTavily(zip) {
-            const query = `aktuelle Wochenangebote Prospekt Supermarkt Lidl REWE ALDI Penny Kaufland Rossmann ${zip} Deutschland Preis Euro`;
+          const STORE_GROUPS = [
+            "Lidl Kaufland",
+            "REWE Edeka",
+            "ALDI Penny Netto",
+            "Rossmann dm"
+          ];
+
+          async function searchWithTavily(zip, storeGroup) {
+            const query = `aktuelle Wochenangebote Prospekt ${storeGroup} ${zip} Deutschland Preis Euro`;
             const res = await fetch("https://api.tavily.com/search", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -39,12 +46,12 @@ jobs:
                 api_key: TAVILY_KEY,
                 query,
                 search_depth: "basic",
-                max_results: 8,
+                max_results: 5,
                 include_answer: true
               })
             });
 
-            console.log(`[Tavily ${zip}] Status: ${res.status}`);
+            console.log(`[Tavily ${zip} - ${storeGroup}] Status: ${res.status}`);
             if (!res.ok) {
               console.error(await res.text());
               return "";
@@ -56,19 +63,55 @@ jobs:
             for (const r of (data.results || [])) {
               chunks.push(`Quelle: ${r.title}\n${r.content}`);
             }
-            return chunks.join("\n\n").slice(0, 12000);
+            return chunks.join("\n\n").slice(0, 6000);
           }
 
-          async function extractDealsWithOpenRouter(rawText, zip, prefix, validUntil) {
-            const prompt = `Extrahiere aus den folgenden Web-Suchergebnissen alle konkreten Supermarkt-, Discounter- oder Drogerie-Wochenangebote für PLZ ${zip} (z.B. Lidl, REWE, ALDI, Penny, Kaufland, Rossmann, dm, Edeka).
+          function fallbackParseDeals(rawText, prefix, validUntil, defaultStore) {
+            const stores = ["Lidl", "REWE", "ALDI", "Penny", "Kaufland", "Rossmann", "dm", "Edeka", "Netto"];
+            const found = [];
+            const lines = rawText.split(/\n+/);
+            let currentStore = defaultStore;
+
+            for (const line of lines) {
+              const clean = line.trim();
+              if (!clean) continue;
+              for (const s of stores) {
+                if (clean.toLowerCase().includes(s.toLowerCase())) {
+                  currentStore = s;
+                  break;
+                }
+              }
+              const priceMatch = clean.match(/(\d{1,3}[.,]\d{2})\s*(?:€|Euro|EUR)/i);
+              if (priceMatch) {
+                const price = parseFloat(priceMatch[1].replace(",", "."));
+                if (price > 0 && price < 100) {
+                  let title = clean.replace(priceMatch[0], "").replace(/[-–:|•*]/g, " ").replace(/\s+/g, " ").trim();
+                  if (title.length >= 4) {
+                    found.push({
+                      store: currentStore,
+                      title: title.slice(0, 120),
+                      price,
+                      old_price: 0,
+                      zip_prefix: prefix,
+                      valid_until: validUntil
+                    });
+                  }
+                }
+              }
+            }
+            return found.slice(0, 15);
+          }
+
+          async function extractDealsWithOpenRouter(rawText, zip, prefix, validUntil, storeGroup) {
+            const prompt = `Extrahiere aus den folgenden Web-Suchergebnissen alle konkreten Wochenangebote für ${storeGroup} (PLZ ${zip}).
 
           Gib AUSSCHLIESSLICH ein gültiges JSON-Array zurück (kein Markdown, keine Erklärung, kein Text davor oder danach) in diesem exakten Format:
-          [{"store":"Lidl","title":"Produktname","price":1.99,"old_price":2.99}]
+          [{"store":"Marktname","title":"Produktname","price":1.99,"old_price":2.99}]
 
           Regeln:
           - price muss eine Zahl > 0 sein.
           - Wenn kein alter Streichpreis genannt ist, setze old_price auf 0.
-          - Maximal 40 Angebote.
+          - Maximal 15 Angebote.
           - Erfinde keine Preise, die nicht im Text stehen.
 
           Suchergebnisse:
@@ -87,23 +130,19 @@ jobs:
               })
             });
 
-            console.log(`[OpenRouter ${zip}] Status: ${res.status}`);
-            if (!res.ok) {
-              console.error(await res.text());
-              return [];
-            }
+            console.log(`[OpenRouter ${zip} - ${storeGroup}] Status: ${res.status}`);
+            const defaultStore = storeGroup.split(" ")[0];
+            if (!res.ok) return fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
 
             const data = await res.json();
-            const rawReply = (data.choices?.[0]?.message?.content || "").trim();
+            const msg = data.choices?.[0]?.message || {};
+            const rawReply = (msg.content || msg.reasoning || "").trim();
             const match = rawReply.match(/\[[\s\S]*\]/);
-            if (!match) {
-              console.error(`[OpenRouter ${zip}] Kein JSON-Array gefunden. Antwort:`, rawReply.slice(0, 300));
-              return [];
-            }
+            if (!match) return fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
 
             try {
               const items = JSON.parse(match[0]);
-              return items
+              const parsed = items
                 .filter(i => i && i.store && i.title && parseFloat(i.price) > 0)
                 .map(i => ({
                   store: String(i.store).slice(0, 50),
@@ -113,9 +152,9 @@ jobs:
                   zip_prefix: prefix,
                   valid_until: validUntil
                 }));
+              return parsed.length > 0 ? parsed : fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
             } catch (e) {
-              console.error(`[OpenRouter ${zip}] JSON-Parse-Fehler:`, e.message);
-              return [];
+              return fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
             }
           }
 
@@ -151,12 +190,14 @@ jobs:
 
             for (const loc of locations.values()) {
               console.log(`=== Starte Tavily-Suche für PLZ ${loc.zip} (Region ${loc.prefix}) ===`);
-              const rawText = await searchWithTavily(loc.zip);
-              if (!rawText) continue;
+              for (const group of STORE_GROUPS) {
+                const rawText = await searchWithTavily(loc.zip, group);
+                if (!rawText) continue;
 
-              const deals = await extractDealsWithOpenRouter(rawText, loc.zip, loc.prefix, validUntil);
-              console.log(`[Ergebnis ${loc.zip}] Gefundene Angebote: ${deals.length}`);
-              allDeals.push(...deals);
+                const deals = await extractDealsWithOpenRouter(rawText, loc.zip, loc.prefix, validUntil, group);
+                console.log(`[Ergebnis ${loc.zip} - ${group}] Gefunden: ${deals.length}`);
+                allDeals.push(...deals);
+              }
             }
 
             if (allDeals.length === 0) {
