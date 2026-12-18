@@ -30,15 +30,20 @@ jobs:
             "Prefer": "return=minimal"
           };
 
-          const STORE_GROUPS = [
-            "Lidl Kaufland",
-            "REWE Edeka",
-            "ALDI Penny Netto",
-            "Rossmann dm"
+          const STORES = [
+            "Lidl",
+            "Kaufland",
+            "REWE",
+            "Edeka",
+            "ALDI",
+            "Penny",
+            "Netto",
+            "Rossmann",
+            "dm"
           ];
 
-          async function searchWithTavily(zip, storeGroup) {
-            const query = `aktuelle Wochenangebote Prospekt ${storeGroup} ${zip} Deutschland Preis Euro`;
+          async function searchWithTavily(zip, store) {
+            const query = `${store} aktuelle Wochenangebote Prospekt ${zip} Deutschland Preis Euro`;
             const res = await fetch("https://api.tavily.com/search", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -46,12 +51,12 @@ jobs:
                 api_key: TAVILY_KEY,
                 query,
                 search_depth: "basic",
-                max_results: 5,
+                max_results: 10,
                 include_answer: true
               })
             });
 
-            console.log(`[Tavily ${zip} - ${storeGroup}] Status: ${res.status}`);
+            console.log(`[Tavily ${zip} - ${store}] Status: ${res.status}`);
             if (!res.ok) {
               console.error(await res.text());
               return "";
@@ -63,32 +68,27 @@ jobs:
             for (const r of (data.results || [])) {
               chunks.push(`Quelle: ${r.title}\n${r.content}`);
             }
-            return chunks.join("\n\n").slice(0, 6000);
+            return chunks.join("\n\n").slice(0, 12000);
           }
 
-          function fallbackParseDeals(rawText, prefix, validUntil, defaultStore) {
-            const stores = ["Lidl", "REWE", "ALDI", "Penny", "Kaufland", "Rossmann", "dm", "Edeka", "Netto"];
+          function fallbackParseDeals(rawText, prefix, validUntil, storeName) {
             const found = [];
+            const seen = new Set();
             const lines = rawText.split(/\n+/);
-            let currentStore = defaultStore;
 
             for (const line of lines) {
               const clean = line.trim();
               if (!clean) continue;
-              for (const s of stores) {
-                if (clean.toLowerCase().includes(s.toLowerCase())) {
-                  currentStore = s;
-                  break;
-                }
-              }
               const priceMatch = clean.match(/(\d{1,3}[.,]\d{2})\s*(?:€|Euro|EUR)/i);
               if (priceMatch) {
                 const price = parseFloat(priceMatch[1].replace(",", "."));
                 if (price > 0 && price < 100) {
                   let title = clean.replace(priceMatch[0], "").replace(/[-–:|•*]/g, " ").replace(/\s+/g, " ").trim();
-                  if (title.length >= 4) {
+                  const key = `${storeName}:${title.toLowerCase()}:${price}`;
+                  if (title.length >= 4 && !seen.has(key)) {
+                    seen.add(key);
                     found.push({
-                      store: currentStore,
+                      store: storeName,
                       title: title.slice(0, 120),
                       price,
                       old_price: 0,
@@ -99,19 +99,19 @@ jobs:
                 }
               }
             }
-            return found.slice(0, 15);
+            return found;
           }
 
-          async function extractDealsWithOpenRouter(rawText, zip, prefix, validUntil, storeGroup) {
-            const prompt = `Extrahiere aus den folgenden Web-Suchergebnissen alle konkreten Wochenangebote für ${storeGroup} (PLZ ${zip}).
+          async function extractDealsWithOpenRouter(rawText, zip, prefix, validUntil, storeName) {
+            const prompt = `Extrahiere aus den folgenden Web-Suchergebnissen ALLE konkreten Wochenangebote für ${storeName} (PLZ ${zip}).
 
           Gib AUSSCHLIESSLICH ein gültiges JSON-Array zurück (kein Markdown, keine Erklärung, kein Text davor oder danach) in diesem exakten Format:
-          [{"store":"Marktname","title":"Produktname","price":1.99,"old_price":2.99}]
+          [{"store":"${storeName}","title":"Produktname","price":1.99,"old_price":2.99}]
 
           Regeln:
           - price muss eine Zahl > 0 sein.
           - Wenn kein alter Streichpreis genannt ist, setze old_price auf 0.
-          - Maximal 15 Angebote.
+          - Extrahiere alle auffindbaren Produkte ohne Begrenzung.
           - Erfinde keine Preise, die nicht im Text stehen.
 
           Suchergebnisse:
@@ -130,31 +130,30 @@ jobs:
               })
             });
 
-            console.log(`[OpenRouter ${zip} - ${storeGroup}] Status: ${res.status}`);
-            const defaultStore = storeGroup.split(" ")[0];
-            if (!res.ok) return fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
+            console.log(`[OpenRouter ${zip} - ${storeName}] Status: ${res.status}`);
+            if (!res.ok) return fallbackParseDeals(rawText, prefix, validUntil, storeName);
 
             const data = await res.json();
             const msg = data.choices?.[0]?.message || {};
             const rawReply = (msg.content || msg.reasoning || "").trim();
             const match = rawReply.match(/\[[\s\S]*\]/);
-            if (!match) return fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
+            if (!match) return fallbackParseDeals(rawText, prefix, validUntil, storeName);
 
             try {
               const items = JSON.parse(match[0]);
               const parsed = items
-                .filter(i => i && i.store && i.title && parseFloat(i.price) > 0)
+                .filter(i => i && i.title && parseFloat(i.price) > 0)
                 .map(i => ({
-                  store: String(i.store).slice(0, 50),
+                  store: storeName,
                   title: String(i.title).slice(0, 120),
                   price: parseFloat(i.price),
                   old_price: parseFloat(i.old_price) > parseFloat(i.price) ? parseFloat(i.old_price) : 0,
                   zip_prefix: prefix,
                   valid_until: validUntil
                 }));
-              return parsed.length > 0 ? parsed : fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
+              return parsed.length > 0 ? parsed : fallbackParseDeals(rawText, prefix, validUntil, storeName);
             } catch (e) {
-              return fallbackParseDeals(rawText, prefix, validUntil, defaultStore);
+              return fallbackParseDeals(rawText, prefix, validUntil, storeName);
             }
           }
 
@@ -189,13 +188,13 @@ jobs:
             const allDeals = [];
 
             for (const loc of locations.values()) {
-              console.log(`=== Starte Tavily-Suche für PLZ ${loc.zip} (Region ${loc.prefix}) ===`);
-              for (const group of STORE_GROUPS) {
-                const rawText = await searchWithTavily(loc.zip, group);
+              console.log(`=== Starte Vollsuche für PLZ ${loc.zip} (Region ${loc.prefix}) ===`);
+              for (const store of STORES) {
+                const rawText = await searchWithTavily(loc.zip, store);
                 if (!rawText) continue;
 
-                const deals = await extractDealsWithOpenRouter(rawText, loc.zip, loc.prefix, validUntil, group);
-                console.log(`[Ergebnis ${loc.zip} - ${group}] Gefunden: ${deals.length}`);
+                const deals = await extractDealsWithOpenRouter(rawText, loc.zip, loc.prefix, validUntil, store);
+                console.log(`[Ergebnis ${loc.zip} - ${store}] Gefunden: ${deals.length}`);
                 allDeals.push(...deals);
               }
             }
